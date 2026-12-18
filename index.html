@@ -2150,6 +2150,8 @@ function ingestStock(wb){
       for(let i=th+1;i<Math.min(rows.length,400);i++){const r=rows[i]||[];const a=r[qC];if(typeof a==='string'&&a.includes('مخزن')&&(cC<0||r[cC]==null)){sectioned=true;break;}}
       return sectioned?ingestStockSectioned(rows,th):ingestStockTotal(rows,th);
     }
+    // INV030 flat layout (one row per item × warehouse): header has «الرصيد» + «المخزن» + «كود الصنف»
+    for(let i=0;i<Math.min(rows.length,20);i++){const r=(rows[i]||[]).map(c=>String(c==null?'':c).trim());if(r.includes('الرصيد')&&r.includes('المخزن')&&r.some(c=>c==='كود الصنف'))return ingestStockFlat(rows,i);}
     return toast('تنسيق ملف المخزون غير متوقع — لم يُعثر على صف العناوين');
   }
   const hdr=rows[hi];
@@ -2201,6 +2203,37 @@ function ingestStockItemGrouped(rows,th,codeCol,whNameCol){
   saveState();renderAll();
   toast(`تم تحديث مخزون الفروع ✓ ${upd.size} فرع، ${n} سجل (دُمج مع المخزون الحالي)${unmatched.size?` — تجاهل ${unmatched.size} مستودع`:''}`);
 }
+/* INV030 flat layout: one row per item × warehouse — columns: كود الصنف، اسم الصنف، الوحدة، كود المخزن، المخزن، رصيد أول المدة، الوارد، المنصرف، الرصيد */
+function ingestStockFlat(rows,hi){
+  const hdr=rows[hi];
+  const ex=names=>{const i=hdr.findIndex(c=>names.includes(String(c==null?'':c).trim()));return i>=0?i:findCol(hdr,names);};
+  const qC=ex(['الرصيد']),whC=ex(['المخزن']),whCodeC=ex(['كود المخزن']),cC=ex(['كود الصنف']),nC=ex(['اسم الصنف','أسم الصنف']);
+  if(qC<0||whC<0||cC<0)return toast('تنسيق ملف المخزون غير متوقع — المطلوب: كود الصنف، المخزن، الرصيد');
+  const fileStock={},wh898={};const matched=new Set(),unmatched=new Set();let skippedTester=0,n=0;
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i]||[];const code=r[cC]!=null?String(r[cC]).trim():'';if(!/^\d{4,}$/.test(code))continue;
+    const whName=String(r[whC]==null?'':r[whC]).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();const whCode=whCodeC>=0&&r[whCodeC]!=null?String(r[whCodeC]).trim():'';
+    const q=+r[qC]||0;const nm=nC>=0?String(r[nC]||'').replace(/\u00a0/g,' ').trim():'';
+    if(nm&&!S.items[code])S.items[code]=[nm,nm.includes('كيس')?1:0];
+    if(whCode==='898'||/(^|\D)898(\D|$)/.test(whName)){wh898[code]=round2((wh898[code]||0)+q);continue;}
+    if(whName.includes('تستر')){skippedTester++;continue;}
+    if(whName.includes('المعارض')&&!isExpoName(whName)&&whCode!=='9001')continue;
+    const cb=(whCode==='9001'&&typeof EXPO_KEY!=='undefined'&&S.branches[EXPO_KEY])?EXPO_KEY:matchBranch(whName.replace(/^مخزن\s*/,''));
+    if(!cb){unmatched.add(whName);continue;}
+    matched.add(cb);const fs=(fileStock[cb]=fileStock[cb]||{});fs[code]=round2((fs[code]||0)+q); // units of the same item (تولة / ربع تولة…) are added together
+  }
+  if(!matched.size)return toast('لم يُطابَق أي مخزن في الملف مع الفروع المعروفة');
+  // the file is a full snapshot per warehouse: replace each matched branch's stock, keep branches not in the file
+  const stock=JSON.parse(JSON.stringify(S.stock||{}));
+  for(const cb of matched){const o={};for(const code in fileStock[cb]){const q=fileStock[cb][code];if(q>0){o[code]=q;n++;}}stock[cb]=o;}
+  S.stock=stock;S.stockDate=todayStr();
+  if(Object.keys(wh898).length){const w={};for(const c in wh898)if(wh898[c]>0)w[c]=wh898[c];S.whStock=w;S.whStockDate=todayStr();}
+  saveState();renderAll();
+  const miss=[...unmatched];
+  toast(`تم تحديث مخزون الفروع ✓ ${matched.size} فرع، ${fmt(n)} صنف/فرع${skippedTester?` · استُبعدت مخازن التستر`:''}${miss.length?` · لم يُطابَق: ${miss.slice(0,3).join('، ')}${miss.length>3?'…':''}`:''}`);
+  if(miss.length)console.warn('Unmatched warehouses:',miss);
+}
+
 /* new format: INV030 sectioned per-warehouse (each branch is a "NNN مخزن ..." section) */
 function ingestStockSectioned(rows,th){
   const hdr=rows[th];
