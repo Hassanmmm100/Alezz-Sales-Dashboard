@@ -220,7 +220,6 @@ table.heat{font-size:11px;} table.heat th,table.heat td{padding:5px 6px;} table.
     <button class="tab" data-t="t9" onclick="showTab('t9')">⚖ مقارنة المشرفين</button>
     <button class="tab" data-t="t15" onclick="showTab('t15')">📅 مقارنة أسبوعية</button>
     <button class="tab" data-t="t17" onclick="showTab('t17')">🎯 إعادة توزيع التارجت</button>
-    <button class="tab" data-t="t18" onclick="showTab('t18')">🐢 الأصناف المستهدفة والعمولة</button>
     <button class="tab" data-t="t3" onclick="showTab('t3')">🏆 أفضل المنتجات</button>
     <button class="tab" data-t="t11" onclick="showTab('t11')">📈 أداء الأصناف</button>
     <button class="tab" data-t="t4" onclick="showTab('t4')">⚠ الفرص الضائعة</button>
@@ -237,6 +236,17 @@ table.heat{font-size:11px;} table.heat th,table.heat td{padding:5px 6px;} table.
   <!-- TAB 1 -->
   <div class="panel on" id="t1">
     <div class="kpis" id="kpiRow"></div>
+    <div class="card" id="dtCard">
+      <h3>🎯 هدف كل يوم لكل فرع حتى نهاية الشهر</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:10px">
+        <div class="field"><label>الشهر</label><select id="dtMonth" onchange="renderDayTargets()"></select></div>
+        <div class="field"><label>الأيام</label><select id="dtFrom" onchange="renderDayTargets()"><option value="today" selected>من اليوم إلى نهاية الشهر</option><option value="all">كل أيام الشهر (مع المحقق)</option></select></div>
+        <div class="field"><label>العرض</label><select id="dtGroup" onchange="renderDayTargets()"><option value="br" selected>كل فرع</option><option value="sup">إجمالي المشرفين فقط</option></select></div>
+        <button class="btn" onclick="exportDayTargets()">⬇ تصدير الجدول المعروض Excel</button>
+      </div>
+      <div class="tblwrap"><table id="tblDayTgt"></table></div>
+      <div class="note" id="dtNote"></div>
+    </div>
     <div class="grid2">
       <div class="card"><h3>المبيعات اليومية (ريال)</h3><div class="chartbox"><canvas id="chDaily"></canvas></div></div>
       <div class="card"><h3>المبيعات حسب المشرف (ريال)</h3><div class="chartbox"><canvas id="chSup"></canvas></div><div class="legendrow" id="supLegend"></div></div>
@@ -285,32 +295,6 @@ table.heat{font-size:11px;} table.heat th,table.heat td{padding:5px 6px;} table.
     <div class="card"><h3 id="heatTabTitle">المبيعات حسب الساعة</h3><div class="tblwrap"><div id="heatTab"></div></div><div class="note">كل خلية = مبيعات تلك الساعة (ريال)؛ شدّة اللون تُبرز ساعات الذروة · عمود «الذروة» = أعلى ساعة مبيعًا · الأرقام مختصرة (ألف = K) والتفصيل بتمرير المؤشر.</div></div>
   </div>
 
-  <!-- TAB 18: slow movers → targeted items + commission -->
-  <div class="panel" id="t18">
-    <div class="methodnote" id="tgMethod"></div>
-    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:10px;">
-      <div class="field"><label>متوفر في % من الفروع ≥</label><input type="number" class="searchbox" id="tg_minPct" step="1" style="width:80px" onchange="tgCfgSet()"></div><div class="field"><label>بطيء: تغطية ≥ يوم</label><input type="number" class="searchbox" id="tg_minCov" step="1" style="width:80px" onchange="tgCfgSet()"></div><div class="field"><label>بطيء جدًا: تغطية ≥ يوم</label><input type="number" class="searchbox" id="tg_vslow" step="1" style="width:80px" onchange="tgCfgSet()"></div>
-      <div class="field"><label>عمولة البطيء % من السعر</label><input type="number" class="searchbox" id="tg_r1" step="0.5" style="width:90px" onchange="tgCfgSet()"></div><div class="field"><label>عمولة البطيء جدًا %</label><input type="number" class="searchbox" id="tg_r2" step="0.5" style="width:90px" onchange="tgCfgSet()"></div><div class="field"><label>عمولة الراكد %</label><input type="number" class="searchbox" id="tg_r3" step="0.5" style="width:90px" onchange="tgCfgSet()"></div><div class="field"><label>أقل عمولة (ريال)</label><input type="number" class="searchbox" id="tg_cmin" step="1" style="width:80px" onchange="tgCfgSet()"></div><div class="field"><label>أعلى عمولة (ريال)</label><input type="number" class="searchbox" id="tg_cmax" step="1" style="width:80px" onchange="tgCfgSet()"></div><div class="field"><label>لا تتجاوز % من السعر</label><input type="number" class="searchbox" id="tg_cap" step="1" style="width:80px" onchange="tgCfgSet()"></div>
-    </div>
-    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:12px;">
-      <div class="field"><label>العرض</label><select id="tgView" onchange="renderTgt()"><option value="cand" selected>المقترحة + المستهدفة</option><option value="tg">المستهدفة فقط</option><option value="slow">كل البطيء</option><option value="all">كل الأصناف</option></select></div>
-      <div class="field"><label>بحث عن صنف</label><input class="searchbox" id="tgSearch" oninput="renderTgt()" placeholder="اسم أو رقم الصنف"></div>
-      <button class="btn primary" onclick="tgBulk(true)">✓ استهداف كل المقترح</button>
-      <button class="btn" onclick="tgBulk(false)">إلغاء كل الاستهداف</button>
-    </div>
-    <div class="kpis" id="tgKpis"></div>
-    <div class="card">
-      <h3>الأصناف بطيئة الحركة المتوفرة في معظم الفروع</h3>
-      <div class="tblwrap"><table id="tblTg"></table></div>
-      <div class="note">مخزون الفروع = مجموع أرصدة الفروع (بدون التستر ومعرض 9001) · بيع يومي وأيام التغطية حسب الفترة والفلاتر بالأعلى · العمولة المقترحة قابلة للتعديل، وتُعتمد عند تفعيل «استهداف» · الأكياس مستبعدة.</div>
-    </div>
-    <div class="card">
-      <h3>عمولة الأصناف المستهدفة لكل بائع</h3>
-      <div class="tblwrap"><table id="tblTgPay"></table></div>
-      <div class="note" id="tgPayNote"></div>
-    </div>
-  </div>
-
   <!-- TAB 17: target redistribution -->
   <div class="panel" id="t17">
     <div class="methodnote" id="rtMethod"></div>
@@ -327,6 +311,12 @@ table.heat{font-size:11px;} table.heat th,table.heat td{padding:5px 6px;} table.
       <h3>التارجت الجديد لكل فرع على الأيام المتبقية</h3>
       <div class="tblwrap"><table id="tblRT"></table></div>
       <div class="note" id="rtNote"></div>
+    </div>
+    <div class="card">
+      <h3>الوزن النسبي لأيام الشهر — أساس توزيع التارجت اليومي</h3>
+      <div style="position:relative;height:240px"><canvas id="chDomW"></canvas></div>
+      <div class="tblwrap" style="margin-top:10px"><table id="tblDowW"></table></div>
+      <div class="note" id="domNote"></div>
     </div>
   </div>
 
@@ -629,21 +619,47 @@ function selStores(){
 function aggStore(code,dates){let v=0,inv=0,q=0,qn=0;for(const d of dates){const r=(S.sales[d]||{})[code];if(r){v+=r[0];inv+=r[1];q+=r[2];qn+=r[3];}}return {v,inv,q,qn};}
 function tDays(m){return (S.targetDays&&S.targetDays[m])||daysInMonth(m);}
 function dow(ds){return new Date(ds+'T12:00:00Z').getUTCDay();}
-/* daily target weighted by each store's weekday sales pattern ("sales feedback") */
+/* daily target weight = قوة يوم الشهر (دورة الرواتب) × قوة يوم الأسبوع للفرع — تُتعلَّم من كل المبيعات المرفوعة.
+   يوم الشهر: على مستوى الشركة، من الأشهر التي فيها 20 يوم بيع أو أكثر، بعد استبعاد أثر يوم الأسبوع.
+   يوم الأسبوع: لكل فرع، بعد استبعاد أثر يوم الشهر. ومع قلة الأشهر يُمزج الفعلي بالنمط الافتراضي (رواتب أول الشهر وآخره، وأضعف الأيام 18–23). */
+const DOM_PRIOR=(()=>{const a=[0];for(let d=1;d<=31;d++)a.push(d<=3?1.30:d<=7?1.20:d<=10?1.10:d<=14?0.95:d<=17?0.85:d<=23?0.72:d<=26?0.88:1.15);return a;})();
+const DOM_PRIOR_K=1; // وزن النمط الافتراضي = ما يعادل شهرًا واحدًا من البيانات
 let _WK=null,_MWS={};
 function invalidateWeights(){_WK=null;_MWS={};}
 function getWK(){
   if(_WK)return _WK;
+  const ds=allDates();const clamp=x=>Math.min(3,Math.max(0.2,x));const ex=typeof EXPO_KEY!=='undefined'?EXPO_KEY:null;
+  const tot={};for(const d of ds){let v=0;const row=S.sales[d]||{};for(const c in row){if(c===ex)continue;v+=+row[c][0]||0;}tot[d]=v;}
+  const byM={};for(const d of ds)(byM[d.slice(0,7)]=byM[d.slice(0,7)]||[]).push(d);
+  const months=Object.keys(byM).filter(m=>byM[m].filter(d=>tot[d]>0).length>=20).sort();
+  const mMean={};for(const m of months){const a=byM[m].filter(d=>tot[d]>0);mMean[m]=a.reduce((x,d)=>x+tot[d],0)/a.length;}
+  let dowC=new Array(7).fill(1);const domL=new Array(32).fill(1),domN=new Array(32).fill(0);
+  for(let it=0;it<5;it++){
+    const sm=new Array(32).fill(0),cn=new Array(32).fill(0);
+    for(const m of months)for(const d of byM[m]){if(!(tot[d]>0))continue;const dd=+d.slice(8,10);sm[dd]+=clamp(tot[d]/mMean[m]/dowC[dow(d)]);cn[dd]++;}
+    for(let dd=1;dd<=31;dd++){domL[dd]=cn[dd]?sm[dd]/cn[dd]:1;domN[dd]=cn[dd];}
+    const ws=new Array(7).fill(0),wc=new Array(7).fill(0);
+    for(const m of months)for(const d of byM[m]){if(!(tot[d]>0))continue;const k=dow(d);ws[k]+=clamp(tot[d]/mMean[m]/domL[+d.slice(8,10)]);wc[k]++;}
+    dowC=ws.map((x,i)=>wc[i]?x/wc[i]:1);const mu=dowC.reduce((a,b)=>a+b,0)/7;dowC=dowC.map(x=>x/mu);
+  }
+  // تنعيم خفيف (يوم قبل/بعد) ثم المزج مع النمط الافتراضي حسب عدد الأشهر الفعلية لكل يوم
+  const dom=new Array(32).fill(1);
+  for(let dd=1;dd<=31;dd++){let v=0,w=0;for(const[o,k]of[[-1,.25],[0,.5],[1,.25]]){const j=dd+o;if(j<1||j>31||!domN[j])continue;v+=domL[j]*k;w+=k;}
+    const learned=w?v/w:DOM_PRIOR[dd];dom[dd]=(domN[dd]*learned+DOM_PRIOR_K*DOM_PRIOR[dd])/(domN[dd]+DOM_PRIOR_K);}
+  const mu=dom.slice(1).reduce((a,b)=>a+b,0)/31;for(let dd=1;dd<=31;dd++)dom[dd]/=mu;
+  // قوة يوم الأسبوع لكل فرع (بعد قسمة المبيعات على وزن يوم الشهر)
   const cSum=new Array(7).fill(0),cCnt=new Array(7).fill(0),st={},stc={};
-  for(const d of allDates()){const k=dow(d);const row=S.sales[d]||{};for(const c in row){const v=row[c][0];cSum[k]+=v;cCnt[k]++;(st[c]=st[c]||new Array(7).fill(0))[k]+=v;(stc[c]=stc[c]||new Array(7).fill(0))[k]++;}}
-  const cAvg=cSum.map((s,i)=>cCnt[i]?s/cCnt[i]:0);
-  const sw={};for(const c in st){sw[c]=st[c].map((s,i)=>stc[c][i]?s/stc[c][i]:cAvg[i]);}
-  _WK={cAvg,sw};return _WK;
+  for(const d of ds){const k=dow(d),f=dom[+d.slice(8,10)];const row=S.sales[d]||{};for(const c in row){const v=(+row[c][0]||0)/f;cSum[k]+=v;cCnt[k]++;(st[c]=st[c]||new Array(7).fill(0))[k]+=v;(stc[c]=stc[c]||new Array(7).fill(0))[k]++;}}
+  const cAvg=cSum.map((x,i)=>cCnt[i]?x/cCnt[i]:0);
+  const sw={};for(const c in st){sw[c]=st[c].map((x,i)=>stc[c][i]?x/stc[c][i]:cAvg[i]);}
+  _WK={cAvg,sw,dom,domN,months,dowC};return _WK;
 }
+function domW(dd){return getWK().dom[dd]||1;}
+function dayW(code,ds){return dowW(code,dow(ds))*domW(+ds.slice(8,10));}
 function dowW(code,k){const wk=getWK();const a=wk.sw[code];const w=a?a[k]:wk.cAvg[k];return w>0?w:0;}
 function activeStart(m){return Math.max(1,daysInMonth(m)-tDays(m)+1);}
-function monthWeightSum(code,m){const key=code+'|'+m;if(_MWS[key]!=null)return _MWS[key];const n=daysInMonth(m),start=activeStart(m);let s=0;for(let dd=start;dd<=n;dd++)s+=dowW(code,dow(`${m}-${String(dd).padStart(2,'0')}`));_MWS[key]=s;return s;}
-function dailyTargetFor(code,d){const ex=(S.dailyTgt||{})[d];if(ex&&ex[code]!=null)return ex[code];const m=d.slice(0,7);const mt=(S.targets[m]||{})[code];if(mt==null)return null;const dd=+d.slice(8,10);if(dd<activeStart(m))return 0;const sum=monthWeightSum(code,m);if(sum<=0)return mt/tDays(m);return mt*dowW(code,dow(d))/sum;}
+function monthWeightSum(code,m){const key=code+'|'+m;if(_MWS[key]!=null)return _MWS[key];const n=daysInMonth(m),start=activeStart(m);let s=0;for(let dd=start;dd<=n;dd++)s+=dayW(code,`${m}-${String(dd).padStart(2,'0')}`);_MWS[key]=s;return s;}
+function dailyTargetFor(code,d){const ex=(S.dailyTgt||{})[d];if(ex&&ex[code]!=null)return ex[code];const m=d.slice(0,7);const mt=(S.targets[m]||{})[code];if(mt==null)return null;const dd=+d.slice(8,10);if(dd<activeStart(m))return 0;const sum=monthWeightSum(code,m);if(sum<=0)return mt/tDays(m);return mt*dayW(code,d)/sum;}
 function targetFor(code,dates){let t=0,found=false;for(const d of dates){const dt=dailyTargetFor(code,d);if(dt!=null){t+=dt;found=true;}}return found?t:null;}
 function achClass(p){if(p==null)return['st-na','—'];if(p>=100)return['st-good','▲'];if(p>=85)return['st-warn','●'];if(p>=70)return['st-serious','▼'];return['st-critical','▼'];}
 /* ---- prices (unit selling price, SAR) ---- */
@@ -695,7 +711,7 @@ function setPreset(p){document.querySelectorAll('.chip').forEach(c=>c.classList.
 /* ---- tabs & sorting ---- */
 let curTab='t1';
 function showTab(t){curTab=t;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===t));renderAll();}
-const sortSt={t2:null,t3:null,t4:null,t5:null,t6:null,t7:null,t8:null,t9:null,t10:null,t11:null,t12:null,t14:null,t15:null,t16:null,t17:null,t18:null};
+const sortSt={t2:null,t3:null,t4:null,t5:null,t6:null,t7:null,t8:null,t9:null,t10:null,t11:null,t12:null,t14:null,t15:null,t16:null,t17:null};
 function setSort(tab,key){const s=sortSt[tab];if(s&&s.k===key)s.d=-s.d;else sortSt[tab]={k:key,d:-1};renderAll();}
 function th(tab,key,label,num){const s=sortSt[tab];const act=s&&s.k===key;const ar=act?(s.d<0?' ▼':' ▲'):'';return `<th class="${num?'num ':''}sortable${act?' active':''}" onclick="setSort('${tab}','${key}')">${label}${ar}</th>`;}
 function cmpRows(a,b,k,d){const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;if(typeof x==='string'||typeof y==='string')return d*String(x).localeCompare(String(y),'ar');return d*(x-y);}
@@ -768,6 +784,7 @@ function pickDay(ds){
 
 /* ---- TAB 1 ---- */
 function renderOverview(){
+  try{renderDayTargets();}catch(e){console.error(e);}
   const dates=selDates(),codes=selStores();
   const tot={v:0,inv:0,qn:0};let tgt=0,hasT=false;const byDate={},bySup={};
   for(const c of codes){
@@ -1081,95 +1098,12 @@ function renderTransfer(){
   document.getElementById('trNote').textContent=S.stockDate?('المخزون بتاريخ '+S.stockDate+' · يُعرض حتى 400 سطر'):'ارفع ملف المخزون لتفعيل هذا التبويب';
 }
 
-function renderAll(){invalidateWeights();renderInfo();if(curTab==='t1')renderOverview();else if(curTab==='t2')renderSupTable();else if(curTab==='t13')renderHourlyTab();else if(curTab==='t9')renderSupCompare();else if(curTab==='t3')renderProducts();else if(curTab==='t4')renderLost();else if(curTab==='t5')renderTransfer();else if(curTab==='t6')renderStaff();else if(curTab==='t7')renderNearStock();else if(curTab==='t10')renderSlow();else if(curTab==='t11')renderItemPerf();else if(curTab==='t12')renderWh();else if(curTab==='t14')renderOnl();else if(curTab==='t15')renderWeekly();else if(curTab==='t16')renderExpo();else if(curTab==='t17')renderRT();else if(curTab==='t18')renderTgt();else renderStockSearch();}
+function renderAll(){invalidateWeights();renderInfo();if(curTab==='t1')renderOverview();else if(curTab==='t2')renderSupTable();else if(curTab==='t13')renderHourlyTab();else if(curTab==='t9')renderSupCompare();else if(curTab==='t3')renderProducts();else if(curTab==='t4')renderLost();else if(curTab==='t5')renderTransfer();else if(curTab==='t6')renderStaff();else if(curTab==='t7')renderNearStock();else if(curTab==='t10')renderSlow();else if(curTab==='t11')renderItemPerf();else if(curTab==='t12')renderWh();else if(curTab==='t14')renderOnl();else if(curTab==='t15')renderWeekly();else if(curTab==='t16')renderExpo();else if(curTab==='t17')renderRT();else renderStockSearch();}
 
 
 
 
 
-
-
-/* ---- TAB 18: slow movers available in most branches → targeted items with per-piece commission ---- */
-function ensureTgt(){if(!S.tgt)S.tgt={items:{},cfg:{minPct:60,minCov:90,vslow:180,r1:4.5,r2:6.5,r3:8,cmin:3,cmax:15,cap:10}};if(!S.staffQty)S.staffQty={};if(S.tgt.cfg.cap==null)S.tgt.cfg.cap=10;}
-function tgCfgRead(){const c=S.tgt.cfg;for(const k of ['minPct','minCov','vslow','r1','r2','r3','cmin','cmax','cap']){const el=document.getElementById('tg_'+k);if(el&&el.value!=='')c[k]=+el.value;}}
-function tgCfgSet(){tgCfgRead();saveState();renderTgt();}
-function tgComm(price,lvl){const c=S.tgt.cfg;if(price==null||!lvl)return null;const r=lvl===3?c.r3:(lvl===2?c.r2:c.r1);let v=Math.min(c.cmax,Math.max(c.cmin,Math.round(price*r/100)));const cap=price*(c.cap||100)/100;if(v>cap)v=Math.floor(cap*2)/2; // never above cap% of the price (e.g. oud sold per gram)
-  return v>0?v:null;}
-function tgRows(){
-  const c=S.tgt.cfg;const dates=selDates(),nD=Math.max(1,dates.length);
-  const brs=mainKeys().filter(b=>S.stock[b]&&Object.keys(S.stock[b]).length);const nBr=brs.length;
-  const sold={},stk={},cnt={};
-  for(const d of dates){const pd=S.prod[d]||{};for(const b of brs){const row=pd[b]||{};for(const it in row){const q=row[it];if(q>0)sold[it]=(sold[it]||0)+q;}}}
-  for(const b of brs){const st=S.stock[b];for(const it in st){const q=st[it]||0;if(q>0){stk[it]=(stk[it]||0)+q;cnt[it]=(cnt[it]||0)+1;}}}
-  const rows=[];
-  for(const it in stk){if(S.items[it]&&S.items[it][1])continue; // bags / consumables
-    const name=(S.items[it]||['؟'])[0];if(/تستر|tester/i.test(name))continue;
-    const q=sold[it]||0,daily=q/nD,cov=daily>0?stk[it]/daily:null;
-    const lvl=q<=0?3:(cov>=c.vslow?2:(cov>=c.minCov?1:0));
-    const pctBr=nBr?cnt[it]/nBr*100:0;const price=itemPrice(it).p;
-    const t=S.tgt.items[it];const sug=tgComm(price,lvl);
-    rows.push({it,name,price,nb:cnt[it],pctBr,stock:stk[it],wh:(S.whStock||{})[it]||0,sold:q,daily,cov,lvl,
-      lvlTxt:['متحرك','بطيء','بطيء جدًا','راكد (بدون بيع)'][lvl],cand:lvl>0&&pctBr>=c.minPct,sug,
-      comm:t?t.comm:sug,tg:!!t,since:t?t.since:null,val:price!=null?price*stk[it]:null,
-      cp:(price&&(t?t.comm:sug)!=null)?(t?t.comm:sug)/price*100:null});}
-  return {rows,nBr,dates};
-}
-function tgToggle(it,on){ensureTgt();const R=tgRows();const r=R.rows.find(x=>x.it===it);
-  if(on){const v=+document.getElementById('tgc_'+it).value;S.tgt.items[it]={comm:isFinite(v)&&v>0?v:(r&&r.sug)||S.tgt.cfg.cmin,since:todayStr()};}
-  else delete S.tgt.items[it];saveState();renderTgt();}
-function tgSetComm(it,v){v=+v;if(S.tgt.items[it]&&v>0){S.tgt.items[it].comm=v;saveState();renderTgt();}}
-function tgSetSince(it,v){if(S.tgt.items[it]&&v){S.tgt.items[it].since=v;saveState();renderTgt();}}
-function tgBulk(on){const R=tgRows();if(on){let n=0;for(const r of R.rows)if(r.cand&&!S.tgt.items[r.it]&&r.sug!=null){S.tgt.items[r.it]={comm:r.sug,since:todayStr()};n++;}toast(`تم استهداف ${n} صنف`);}
-  else{if(!confirm('إلغاء استهداف كل الأصناف؟'))return;S.tgt.items={};}saveState();renderTgt();}
-function tgPayout(){ // commission per seller for targeted items over the selected dates
-  const dates=selDates(),sel=new Set(selStores());const per={},perIt={};let missing=0;
-  for(const d of dates){const sq=(S.staffQty||{})[d];if(!sq){if(S.staff&&S.staff[d])missing++;continue;}
-    for(const b in sq){if(!sel.has(b))continue;for(const sl in sq[b]){for(const it in sq[b][sl]){const t=S.tgt.items[it];if(!t||d<t.since)continue;const q=sq[b][sl][it];if(!q)continue;
-      const k=b+'||'+sl;const e=(per[k]=per[k]||{b,sl,q:0,c:0,its:{}});e.q+=q;e.c+=q*t.comm;e.its[it]=(e.its[it]||0)+q;
-      const pi=(perIt[it]=perIt[it]||{q:0,c:0,sellers:new Set()});pi.q+=q;pi.c+=q*t.comm;pi.sellers.add(k);}}}}
-  return {per,perIt,missing,dates};
-}
-function renderTgt(){
-  ensureTgt();const c=S.tgt.cfg;
-  for(const k of ['minPct','minCov','vslow','r1','r2','r3','cmin','cmax','cap']){const el=document.getElementById('tg_'+k);if(el&&document.activeElement!==el)el.value=c[k];}
-  const kp=document.getElementById('tgKpis'),tb=document.getElementById('tblTg');
-  if(!S.stock||!mainKeys().some(b=>S.stock[b])){kp.innerHTML='';tb.innerHTML='<tbody><tr><td><div class="empty">ارفع ملف مخزون الفروع وملف المبيعات أولًا</div></td></tr></tbody>';document.getElementById('tblTgPay').innerHTML='';return;}
-  const R=tgRows();const all=R.rows;
-  document.getElementById('tgMethod').innerHTML=`الأصناف <b>بطيئة الحركة</b> المتوفرة في <b>${c.minPct}% أو أكثر من الفروع</b> (من ${R.nBr} فرع لديه مخزون). البطء يُقاس بأيام التغطية = مخزون الفروع ÷ متوسط البيع اليومي خلال الفترة المختارة بالأعلى (${R.dates.length} يوم): <b>بطيء</b> ≥ ${c.minCov} يوم · <b>بطيء جدًا</b> ≥ ${c.vslow} يوم · <b>راكد</b> بدون أي بيع. <b>العمولة المقترحة على الحبة</b> = سعر المنتج × النسبة حسب البطء (${c.r1}% / ${c.r2}% / ${c.r3}%) مقرّبة لأقرب ريال، بحد أدنى ${c.cmin} وأقصى ${c.cmax} ريال، وبما لا يتجاوز ${c.cap}% من السعر (للأصناف التي تُباع بالجرام مثل العود يصبح أقل من ${c.cmin} ريال) — مثال: صنف بـ69 ريال بطيء ≈ 3 ريال، وصنف بـ120 ريال بطيء جدًا ≈ 8 ريال. فعّل «استهداف» على الصنف لاعتماده، ويمكنك تعديل العمولة وتاريخ البداية لكل صنف.`;
-  const cand=all.filter(r=>r.cand),tg=all.filter(r=>r.tg);
-  const sv=a=>a.reduce((s,r)=>s+(r.val||0),0),su=a=>a.reduce((s,r)=>s+r.stock,0);
-  const pot=tg.reduce((s,r)=>s+(r.comm||0)*r.stock,0);
-  const P=tgPayout();const due=Object.values(P.per).reduce((s,e)=>s+e.c,0),pcs=Object.values(P.per).reduce((s,e)=>s+e.q,0);
-  kp.innerHTML=
-    `<div class="kpi"><div class="lbl">أصناف بطيئة ومتوفرة بمعظم الفروع</div><div class="val">${fmt(cand.length)}</div><div class="sub">${fmt(su(cand))} حبة · ${fmtK(sv(cand))} ريال</div></div>`+
-    `<div class="kpi"><div class="lbl">الأصناف المستهدفة</div><div class="val" style="color:var(--good-text)">${fmt(Object.keys(S.tgt.items).length)}</div><div class="sub">مخزونها ${fmt(su(tg))} حبة · ${fmtK(sv(tg))} ريال</div></div>`+
-    `<div class="kpi"><div class="lbl">عمولة محتملة لو بيع كل مخزونها</div><div class="val">${fmtK(pot)}</div><div class="sub">ريال</div></div>`+
-    `<div class="kpi"><div class="lbl">المباع من المستهدف (الفترة)</div><div class="val">${fmt(pcs)}</div><div class="sub">حبة</div></div>`+
-    `<div class="kpi"><div class="lbl">العمولة المستحقة (الفترة)</div><div class="val" style="color:var(--good-text)">${fmt(due)}</div><div class="sub">ريال · ${Object.keys(P.per).length} بائع</div></div>`;
-  // items table
-  let rows=all;const vw=document.getElementById('tgView').value;
-  if(vw==='cand')rows=rows.filter(r=>r.cand||r.tg);else if(vw==='tg')rows=rows.filter(r=>r.tg);else if(vw==='slow')rows=rows.filter(r=>r.lvl>0);
-  const q=(document.getElementById('tgSearch').value||'').trim();if(q)rows=rows.filter(r=>r.name.includes(q)||r.it.includes(q));
-  const s=sortSt.t18;if(s)rows.sort((a,b)=>cmpRows(a,b,s.k,s.d));else rows.sort((a,b)=>(b.tg-a.tg)||(b.lvl-a.lvl)||((b.val||0)-(a.val||0)));
-  let h='<thead><tr><th>استهداف</th>'+th('t18','it','رقم الصنف')+th('t18','name','المنتج')+th('t18','price','السعر',1)+th('t18','nb','فروع بها مخزون',1)+th('t18','pctBr','% من الفروع',1)+th('t18','stock','مخزون الفروع',1)+th('t18','wh','مستودع 898',1)+th('t18','sold','المباع (الفترة)',1)+th('t18','daily','بيع يومي',1)+th('t18','cov','أيام التغطية',1)+th('t18','lvl','الحركة')+th('t18','val','قيمة المخزون',1)+th('t18','comm','العمولة/حبة',1)+th('t18','cp','% من السعر',1)+th('t18','since','من تاريخ')+'</tr></thead><tbody>';
-  if(!rows.length)h+='<tr><td colspan="16"><div class="empty">لا توجد أصناف ضمن هذا العرض — جرّب تخفيض نسبة الفروع أو أيام التغطية</div></td></tr>';
-  const lc=['st-good','st-warn','st-serious','st-critical'];
-  for(const r of rows.slice(0,500)){
-    h+=`<tr${r.tg?' style="background:var(--sup-bg)"':''}><td><input type="checkbox" ${r.tg?'checked':''} onchange="tgToggle('${r.it}',this.checked)" style="width:18px;height:18px"></td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}</td><td class="num">${r.price!=null?fmt(r.price,2):'—'}</td><td class="num">${r.nb} / ${R.nBr}</td><td class="num">${fmt(r.pctBr)}%</td><td class="num"><b>${fmt(r.stock)}</b></td><td class="num">${r.wh?fmt(r.wh):'—'}</td><td class="num">${fmt(r.sold)}</td><td class="num">${r.daily>0?fmt(r.daily,2):'—'}</td><td class="num">${r.cov==null?'∞':fmt(r.cov)}</td><td><span class="status ${lc[r.lvl]}">${r.lvlTxt}</span></td><td class="num">${r.val!=null?fmt(r.val):'—'}</td>`
-      +`<td class="num"><input id="tgc_${r.it}" type="number" min="0" step="0.5" value="${r.comm!=null?r.comm:''}" placeholder="—" ${r.tg?`onchange="tgSetComm('${r.it}',this.value)"`:''} style="width:62px;text-align:center;font-weight:800;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)"></td>`
-      +`<td class="num">${r.cp!=null?fmt(r.cp,1)+'%':'—'}</td><td>${r.tg?`<input type="date" value="${r.since}" onchange="tgSetSince('${r.it}',this.value)" style="font-size:12px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)">`:''}</td></tr>`;}
-  tb.innerHTML=h+'</tbody>';
-  // payout per seller
-  const pr=Object.values(P.per).sort((a,b)=>b.c-a.c);
-  let hp='<thead><tr><th>#</th><th>البائع</th><th>الفرع</th><th>المشرف</th><th class="num">حبات مستهدفة مباعة</th><th class="num">العمولة المستحقة (ريال)</th><th>أكثر الأصناف</th></tr></thead><tbody>';
-  if(!pr.length)hp+=`<tr><td colspan="7"><div class="empty">${Object.keys(S.tgt.items).length?(P.missing?'ارفع ملف المبيعات من جديد لهذه الأيام — كميات الأصناف لكل بائع تُحفظ من الملفات المرفوعة بعد هذا التحديث':'لا توجد مبيعات للأصناف المستهدفة في الفترة المختارة'):'اختر الأصناف المستهدفة من الجدول أعلاه'}</div></td></tr>`;
-  pr.forEach((e,i)=>{const br=S.branches[e.b]||{};const top=Object.entries(e.its).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([it,q])=>`${esc((S.items[it]||[it])[0])} (${fmt(q)})`).join('، ');
-    hp+=`<tr><td>${i+1}</td><td><b>${esc(e.sl)}</b></td><td>${esc(br.n||e.b)}</td><td>${esc(br.s||'')}</td><td class="num">${fmt(e.q)}</td><td class="num"><b style="color:var(--good-text)">${fmt(e.c,1)}</b></td><td style="white-space:normal;font-size:12px">${top}</td></tr>`;});
-  if(pr.length)hp+=`<tr style="font-weight:800"><td></td><td>الإجمالي</td><td></td><td></td><td class="num">${fmt(pcs)}</td><td class="num">${fmt(due,1)}</td><td></td></tr>`;
-  document.getElementById('tblTgPay').innerHTML=hp+'</tbody>';
-  const d0=P.dates[0],d1=P.dates[P.dates.length-1];
-  document.getElementById('tgPayNote').textContent=`الفترة ${d0||'—'} ← ${d1||'—'} (حسب فلتر التاريخ بالأعلى — استخدم «الأسبوع (الأحد–السبت)» للصرف الأسبوعي) · تُحتسب المبيعات من تاريخ استهداف كل صنف · العمولة = الحبات الصافية (بعد المرتجع) × عمولة الصنف${P.missing?` · تنبيه: ${P.missing} يوم بدون كميات بائعين — أعد رفع ملف مبيعاتها`:''}.`;
-}
 
 /* ---- TAB 17: redistribute remaining target over remaining days (branches below threshold) ---- */
 function rtMonths(){return [...new Set(allDates().map(d=>d.slice(0,7)))].sort().reverse();}
@@ -1194,11 +1128,11 @@ function rtCalc(){
     const br=S.branches[c];const mt=targetFor(c,monthDays);if(mt==null||mt<=0)continue;
     const a=aggStore(c,past);const mtdT=targetFor(c,past)||0;
     const goal=mt*thr;const need=Math.max(0,goal-a.v);
-    // weekday strength of this branch = relative weight of each remaining day
-    const wRem=rem.map(d=>dowW(c,dow(d)));const sw=wRem.reduce((x,y)=>x+y,0);
+    // relative weight of each remaining day = day-of-month strength × this branch's weekday strength
+    const wRem=rem.map(d=>dayW(c,d));const sw=wRem.reduce((x,y)=>x+y,0);
     const days=rem.map((d,i)=>need>0?(sw>0?need*wRem[i]/sw:need/rem.length):0);
     // expected at current pace (actual vs weekday-weighted expectation so far)
-    const wPast=pastSold.reduce((x,d)=>x+dowW(c,dow(d)),0);const pace=wPast>0?a.v/wPast:0;const expRem=pace*sw;
+    const wPast=pastSold.reduce((x,d)=>x+dayW(c,d),0);const pace=wPast>0?a.v/wPast:0;const expRem=pace*sw;
     const curDaily=pastSold.length?a.v/pastSold.length:0;const reqDaily=rem.length?need/rem.length:null;
     const ach=a.v/mt*100,achTD=mtdT>0?a.v/mtdT*100:null;
     let cl,lb;
@@ -1216,11 +1150,12 @@ function rtFiltered(R){
   return rows;
 }
 function renderRT(){
+  try{renderDomW();}catch(e){}
   const kp=document.getElementById('rtKpis'),tb=document.getElementById('tblRT');
   if(!allDates().length){kp.innerHTML='';tb.innerHTML='<tbody><tr><td><div class="empty">ارفع ملف المبيعات والتارجت</div></td></tr></tbody>';return;}
   rtInit();const R=rtCalc();const P=Math.round(R.thr*100);
   const remTxt=R.rem.length?`${R.rem[0]}${R.rem.length>1?' ← '+R.rem[R.rem.length-1]:''}`:'—';
-  document.getElementById('rtMethod').innerHTML=`للفروع التي مبيعاتها من أول الشهر حتى <b>${esc(R.asof)}</b> أقل من <b>${P}% من تارجت الشهر</b>: المتبقي = (${P}% × تارجت الشهر) − المحقق، ويُوزَّع على <b>الأيام المتبقية (${R.rem.length} يوم: ${esc(remTxt)})</b> بالوزن النسبي لقوة كل يوم من أيام الأسبوع في هذا الفرع نفسه (متوسط مبيعاته لذلك اليوم من سجل المبيعات) — الأيام الأقوى (الخميس/الجمعة غالبًا) تأخذ نصيبًا أكبر، ومجموع الأيام = المتبقي بالضبط. «الإمكانية» تقارن المتبقي بالمتوقع لو استمر الفرع بنفس أدائه الحالي. تتبع فلاتر المنطقة/المشرف/الفرع بالأعلى.`;
+  document.getElementById('rtMethod').innerHTML=`للفروع التي مبيعاتها من أول الشهر حتى <b>${esc(R.asof)}</b> أقل من <b>${P}% من تارجت الشهر</b>: المتبقي = (${P}% × تارجت الشهر) − المحقق، ويُوزَّع على <b>الأيام المتبقية (${R.rem.length} يوم: ${esc(remTxt)})</b> بالوزن النسبي لقوة كل يوم: <b>قوة يوم الشهر</b> (أيام الرواتب أول الشهر ومن 24–27 أقوى، و18–23 الأضعف) × <b>قوة يوم الأسبوع في هذا الفرع</b> — من سجل المبيعات ، ومجموع الأيام = المتبقي بالضبط. «الإمكانية» تقارن المتبقي بالمتوقع لو استمر الفرع بنفس أدائه الحالي. تتبع فلاتر المنطقة/المشرف/الفرع بالأعلى.`;
   const below=R.rows.filter(r=>r.below);const need=below.reduce((s,r)=>s+r.need,0);
   const req=R.rem.length?need/R.rem.length:0;const curD=below.reduce((s,r)=>s+r.curDaily,0);
   const tT=R.rows.reduce((s,r)=>s+r.mt,0),tV=R.rows.reduce((s,r)=>s+r.v,0);
@@ -1245,6 +1180,79 @@ function renderRT(){
   for(const r of rows){h+=`<tr><td>${esc(r.area)}</td><td>${esc(r.sup)}</td><td style="white-space:normal;min-width:140px"><b>${esc(r.name)}</b></td><td class="num">${fmt(r.mt)}</td><td class="num">${fmt(r.v)}</td><td class="num"><span class="status ${achClass(r.ach)[0]}">${pct(r.ach)}</span></td><td class="num">${pct(r.achTD)}</td><td class="num">${fmt(r.goal)}</td><td class="num"><b>${r.need>0?fmt(r.need):'—'}</b></td><td class="num">${fmt(r.curDaily)}</td><td class="num">${r.need>0&&r.reqDaily!=null?fmt(r.reqDaily):'—'}</td>${r.need>0&&r.lift!=null?`<td class="num" style="color:${r.lift>30?'var(--critical)':'#d98a2b'};font-weight:800">+${fmt(r.lift)}%</td>`:'<td class="num">—</td>'}${r.days.map(x=>`<td class="num">${x>0?'<b>'+fmt(x)+'</b>':'—'}</td>`).join('')}<td><span class="status ${r.cl}">${r.lb}</span></td></tr>`;}
   tb.innerHTML=h+'</tbody>';
   document.getElementById('rtNote').textContent=`تارجت الشهر = مجموع التارجت اليومي للشهر (من ملف التارجت) · تحقيق حتى تاريخه = المحقق ÷ تارجت الأيام الماضية · المتوسط اليومي الحالي = المحقق ÷ أيام البيع · الزيادة المطلوبة = المطلوب يوميًا مقارنة بالمتوسط الحالي · الإمكانية: ممكن (المتبقي ≤ المتوقع بنفس الأداء) · يحتاج دفعة (حتى +30%) · صعب (حتى ×2) · غير واقعي (أكثر من ×2) · الترتيب الافتراضي من الأقل تحقيقًا.`;
+}
+
+function renderDomW(){
+  const wk=getWK();const lab=[],val=[],col=[];
+  for(let dd=1;dd<=31;dd++){lab.push(String(dd));const v=wk.dom[dd]*100;val.push(Math.round(v));col.push(v>=105?cv('--good-text')||'#3fb950':v<=92?cv('--critical')||'#f85149':cv('--s1')||'#58a6ff');}
+  mkChart('chDomW',{type:'bar',data:{labels:lab,datasets:[{data:val,backgroundColor:col,borderRadius:4}]},options:Object.assign(BO(),{plugins:Object.assign(BO().plugins,{datalabels:{display:false},tooltip:{rtl:true,callbacks:{title:i=>'يوم '+i[0].label,label:i=>i.raw+'% من متوسط اليوم'}}}),scales:{y:{beginAtZero:true,ticks:{callback:v=>v+'%'}},x:{ticks:{autoSkip:false,font:{size:10}}}}})});
+  const dw=wk.dowC;if(wk.months.length<2){document.getElementById('tblDowW').innerHTML='<tbody><tr><td style="color:var(--muted)">وزن يوم الأسبوع على مستوى الشركة يظهر بعد رفع شهرين كاملين أو أكثر (مع شهر واحد لا يمكن فصله عن أثر يوم الشهر) — قوة يوم الأسبوع لكل فرع مستخدمة في التوزيع من الآن.</td></tr></tbody>';}else document.getElementById('tblDowW').innerHTML='<thead><tr><th>يوم الأسبوع (الشركة)</th>'+WDAYS.map(w=>`<th class="num">${w}</th>`).join('')+'</tr></thead><tbody><tr><td>الوزن</td>'+dw.map(x=>`<td class="num">${Math.round(x*100)}%</td>`).join('')+'</tr></tbody>';
+  const n=wk.months.length;
+  document.getElementById('domNote').innerHTML=`الوزن = مبيعات اليوم ÷ متوسط يوم الشهر، بعد استبعاد أثر يوم الأسبوع (100% = يوم متوسط). محسوب من ${n?`<b>${n} شهر</b> مرفوع كامل (${wk.months.join('، ')})`:'<b>لا يوجد شهر كامل بعد</b>'} وممزوج بالنمط الافتراضي (أول الشهر والرواتب أقوى · 18–23 الأضعف · يرتفع من 24–27) بوزن شهر واحد — كلما رفعت أشهرًا أكثر اعتمد على الفعلي أكثر. التارجت اليومي لكل فرع = تارجت الشهر × (وزن يوم الشهر × وزن يوم الأسبوع للفرع) ÷ مجموع أوزان أيام الشهر، فمجموع الأيام = تارجت الشهر.`;
+}
+
+/* ---- overview: daily target per branch to month end (follows area / supervisor / branch filters) ---- */
+function renderDayTargets(){
+  const tb=document.getElementById('tblDayTgt');if(!tb)return;
+  const sel=document.getElementById('dtMonth');const months=Object.keys(S.targets||{}).filter(m=>Object.keys(S.targets[m]||{}).length).sort().reverse();
+  if(!months.length){sel.innerHTML='';tb.innerHTML='<tbody><tr><td><div class="empty">ارفع ملف التارجت الشهري لعرض هدف كل يوم</div></td></tr></tbody>';document.getElementById('dtNote').textContent='';return;}
+  const today=todayStr(),curM=today.slice(0,7);
+  if(!sel.options.length||[...sel.options].map(o=>o.value).join()!==months.join()){const keep=sel.value;sel.innerHTML=months.map(m=>`<option value="${m}">${m}</option>`).join('');sel.value=months.includes(curM)?curM:(months.includes(keep)?keep:months[0]);}
+  const m=sel.value,mode=document.getElementById('dtFrom').value,grp=document.getElementById('dtGroup').value;
+  const n=daysInMonth(m),start=activeStart(m);const all=[];for(let dd=start;dd<=n;dd++)all.push(`${m}-${String(dd).padStart(2,'0')}`);
+  let days=all;if(mode==='today'){if(m===curM)days=all.filter(d=>d>=today);else if(m<curM)days=[];}
+  const codes=selStores().filter(c=>(S.targets[m]||{})[c]!=null||all.some(d=>((S.dailyTgt||{})[d]||{})[c]!=null));
+  if(!codes.length){tb.innerHTML='<tbody><tr><td><div class="empty">لا يوجد تارجت للفروع المحددة في هذا الشهر</div></td></tr></tbody>';return;}
+  const past=all.filter(d=>d<today);
+  const rows=codes.map(c=>{const b=S.branches[c];const mt=targetFor(c,all)||0;const done=aggStore(c,past).v;const dt=days.map(d=>dailyTargetFor(c,d)||0);const act=days.map(d=>{const r=(S.sales[d]||{})[c];return r?r[0]:null;});
+    return {c,name:b.n,sup:b.s,area:b.a,mt,done,rem:Math.max(0,mt-done),dt,act,sumDays:dt.reduce((a,x)=>a+x,0)};});
+  // group by supervisor
+  const sups={};for(const r of rows){const e=(sups[r.sup]=sups[r.sup]||{sup:r.sup,mt:0,done:0,rem:0,sumDays:0,dt:days.map(()=>0),act:days.map(()=>null),rows:[]});e.mt+=r.mt;e.done+=r.done;e.rem+=r.rem;e.sumDays+=r.sumDays;r.dt.forEach((x,i)=>e.dt[i]+=x);r.act.forEach((x,i)=>{if(x!=null)e.act[i]=(e.act[i]||0)+x;});e.rows.push(r);}
+  const supL=Object.values(sups).sort((a,b)=>b.mt-a.mt);supL.forEach(e=>e.rows.sort((a,b)=>b.mt-a.mt));
+  const T={mt:0,done:0,rem:0,sumDays:0,dt:days.map(()=>0),act:days.map(()=>null)};for(const e of supL){T.mt+=e.mt;T.done+=e.done;T.rem+=e.rem;T.sumDays+=e.sumDays;e.dt.forEach((x,i)=>T.dt[i]+=x);e.act.forEach((x,i)=>{if(x!=null)T.act[i]=(T.act[i]||0)+x;});}
+  const dh=days.map(d=>{const isT=d===today;return `<th class="num" style="${isT?'background:var(--sup-bg);color:var(--s1)':''}">${WDAYS[dow(d)]}<br><span style="font-weight:400;font-size:11px">${d.slice(8)}/${d.slice(5,7)}${isT?' · اليوم':''}</span></th>`;}).join('');
+  const cell=(t,a,d)=>{const isT=d===today;const st=isT?'background:var(--sup-bg);':'';if(d<today&&a!=null){const ok=a>=t;return `<td class="num" style="${st}">${fmt(t)}<br><span style="font-size:11px;font-weight:700;color:${ok?'var(--good-text)':'var(--critical)'}">${fmt(a)}</span></td>`;}return `<td class="num" style="${st}"><b>${fmt(t)}</b></td>`;};
+  const line=(lab,sup,o,cls,style)=>`<tr class="${cls||''}" style="${style||''}"><td style="white-space:nowrap">${lab}</td><td>${sup}</td><td class="num">${fmt(o.mt)}</td><td class="num">${fmt(o.done)}</td><td class="num">${o.mt?Math.round(o.done/o.mt*100)+'%':'—'}</td><td class="num"><b>${fmt(o.rem)}</b></td><td class="num">${fmt(o.sumDays)}</td>${o.dt.map((x,i)=>cell(x,o.act[i],days[i])).join('')}</tr>`;
+  let h=`<thead><tr><th>${grp==='sup'?'المشرف':'الفرع'}</th><th>${grp==='sup'?'عدد الفروع':'المشرف'}</th><th class="num">تارجت الشهر</th><th class="num">المحقق حتى أمس</th><th class="num">التحقيق</th><th class="num">المتبقي</th><th class="num">مجموع الأيام المعروضة</th>${dh}</tr></thead><tbody>`;
+  const subSt='background:var(--sup-bg);font-weight:800';
+  for(const e of supL){
+    if(grp==='sup'){h+=line(`<b>${esc(e.sup)}</b>`,e.rows.length+' فرع',e);continue;}
+    for(const r of e.rows)h+=line(`<b>${esc(r.name)}</b>`,esc(r.sup),r);
+    if(supL.length>1||e.rows.length>1)h+=line(`إجمالي ${esc(e.sup)}`,e.rows.length+' فرع',e,'',subSt);
+  }
+  h+=line('<b>الإجمالي</b>',codes.length+' فرع',T,'','font-weight:800;border-top:2px solid var(--s1)');
+  tb.innerHTML=h+'</tbody>';
+  window._DT={m,mode,grp,days,supL,T,n:codes.length,today};
+  document.getElementById('dtNote').innerHTML=days.length?`يتبع فلاتر المنطقة / المشرف / الفرع بالأعلى · هدف اليوم = تارجت الشهر موزّع بقوة يوم الشهر (الرواتب) × قوة يوم الأسبوع للفرع، ومجموع أيام الشهر = تارجت الشهر · في عرض «كل أيام الشهر» يظهر تحت هدف كل يوم ماضٍ المحققُ الفعلي (أخضر = حقق، أحمر = أقل). عمود «المتبقي» = تارجت الشهر − المحقق حتى أمس، أما مجموع الأيام المعروضة فهو هدف الأيام القادمة حسب الخطة الأصلية (لإعادة توزيع المتبقي استخدم تبويب «إعادة توزيع التارجت»).`:'انتهى هذا الشهر — اختر «كل أيام الشهر» لعرض الأهداف مع المحقق.';
+}
+
+/* export exactly what the daily-target table shows (same month / days / view / filters) */
+function dtAoa(){
+  const D=window._DT;if(!D)return null;const withAct=D.days.some(d=>d<D.today);
+  const fl=['fArea','fSup','fStore'].map(id=>{const e=document.getElementById(id);return e&&e.selectedIndex>=0?e.options[e.selectedIndex].text:'';}).join(' / ');
+  const aoa=[['هدف كل يوم لكل فرع — شهر '+D.m],['الفلاتر: '+fl,'','الأيام: '+(D.mode==='today'?'من اليوم إلى نهاية الشهر':'كل أيام الشهر')],[]];
+  const hdr=[D.grp==='sup'?'المشرف':'الفرع',D.grp==='sup'?'عدد الفروع':'المشرف','تارجت الشهر','المحقق حتى أمس','التحقيق %','المتبقي','مجموع الأيام المعروضة'];
+  if(withAct)hdr.push('البيان');
+  D.days.forEach(d=>hdr.push(WDAYS[dow(d)]+' '+d.slice(8)+'/'+d.slice(5,7)));aoa.push(hdr);
+  const add=(lab,sub,o)=>{const base=[lab,sub,round2(o.mt),round2(o.done),o.mt?round2(o.done/o.mt*100):null,round2(o.rem),Math.round(o.sumDays)];
+    aoa.push(base.concat(withAct?['الهدف']:[],o.dt.map(x=>Math.round(x))));
+    if(withAct)aoa.push(['','','','','','','','المحقق'].concat(o.act.map((x,i)=>D.days[i]<D.today&&x!=null?Math.round(x):null)));};
+  for(const e of D.supL){
+    if(D.grp==='sup'){add(e.sup,e.rows.length+' فرع',e);continue;}
+    for(const r of e.rows)add(r.name,r.sup,r);
+    if(D.supL.length>1||e.rows.length>1)add('إجمالي '+e.sup,e.rows.length+' فرع',e);
+  }
+  add('الإجمالي',D.n+' فرع',D.T);
+  return aoa;
+}
+function dtSheet(){const aoa=dtAoa();if(!aoa)return null;const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=aoa[3].map((h,i)=>({wch:i===0?30:i===1?16:i<8?14:11}));ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}}];return ws;}
+function exportDayTargets(){
+  const ws=dtSheet();if(!ws)return toast('لا يوجد جدول أهداف لعرضه — ارفع التارجت الشهري');
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'هدف_الأيام');
+  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+  saveFile(`هدف_كل_يوم_${window._DT.m}${window._DT.mode==='today'?'_من_'+window._DT.today:''}.xlsx`,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  toast('تم تصدير جدول هدف الأيام كما هو معروض');
 }
 
 /* ---- Exhibition branch 9001 (Teeb Al Hazm) — event branch with no supervisor ---- */
@@ -1457,7 +1465,7 @@ function ingestOnl(wb,fname){
   }
   if(!items.length)return toast('الملف لا يحتوي أصنافًا');
   const wh={};let whN=0;for(const it of items){if(it.nama==null||!S.items[it.code])continue;wh[it.code]=it.nama;whN++;}
-  if(whN){S.whStock=wh;S.whStockDate=new Date().toISOString().slice(0,10);}
+  if(whN){S.whStock=wh;S.whStockDate=todayStr();}
   S.onl={items,date:new Date().toISOString().slice(0,10),file:fname||''};saveState();
   if(curTab!=='t14')showTab('t14');else renderAll();
   const nv=items.reduce((a,x)=>a+x.variants.length,0);
@@ -2080,7 +2088,7 @@ function ingestWhStock(wb){
   const wh={};let matched=0,unmatched=0;
   for(const nm in agg){const codes=byName[nm];if(!codes){unmatched++;continue;}for(const code of codes)wh[code]=Math.round(agg[nm]*100)/100;matched++;}
   if(!matched)return toast('لم يُطابق أي صنف في ملف مستودع 898 مع الأصناف المعروفة');
-  S.whStock=wh;S.whStockDate=new Date().toISOString().slice(0,10);saveState();renderAll();
+  S.whStock=wh;S.whStockDate=todayStr();saveState();renderAll();
   toast(`تم تحديث مخزون مستودع 898 ✓ ${Object.keys(wh).length} صنف${unmatched?` — تعذّر مطابقة ${unmatched} اسمًا`:''}`);
 }
 function ingestSales(wb){
@@ -2090,7 +2098,7 @@ function ingestSales(wb){
   // pass1 invoice net sign
   const invnet={};
   for(let i=1;i<rows.length;i++){const r=rows[i];if(!r)continue;const nv=r[ci.net];if(nv!=null&&nv!==''){invnet[String(r[ci.inv]).trim()]=+nv;}}
-  const agg={},prod={},inv={},staff={},sinv={},ssku={},sqty={},hourly={},hourlyStaff={};const newDates=new Set();let used=0,skipped=0;
+  const agg={},prod={},inv={},staff={},sinv={},ssku={},hourly={},hourlyStaff={};const newDates=new Set();let used=0,skipped=0;
   for(let i=1;i<rows.length;i++){
     const r=rows[i];if(!r)continue;const nm=r[ci.name];if(nm==null)continue;
     const bname=r[ci.branch];if(bname==null||String(bname).includes('الإجمال'))continue;
@@ -2108,8 +2116,7 @@ function ingestSales(wb){
     const p=(prod[d]=prod[d]||{});const pc=(p[cb]=p[cb]||{});pc[code]=Math.round(((pc[code]||0)+q)*10)/10;
     if(ci.seller>=0&&r[ci.seller]!=null){const sl=String(r[ci.seller]).trim();const sa=((staff[d]=staff[d]||{})[cb]=staff[d][cb]||{});const se=(sa[sl]=sa[sl]||[0,0,0,0]);if(hasNv){se[0]+=+nv;if(isSale){((sinv[d]=sinv[d]||{})[cb]=sinv[d][cb]||{});(sinv[d][cb][sl]=sinv[d][cb][sl]||new Set()).add(inv_no);}
       if(hh!=null){const hs=(((hourlyStaff[d]=hourlyStaff[d]||{})[cb]=hourlyStaff[d][cb]||{})[sl]=hourlyStaff[d][cb][sl]||{});const hse=(hs[hh]=hs[hh]||[0,0]);hse[0]+=+nv;if(isSale)hse[1]++;}}se[2]+=q;if(!isCons)se[3]+=q;
-      (((ssku[d]=ssku[d]||{})[cb]=ssku[d][cb]||{})[sl]=ssku[d][cb][sl]||new Set()).add(code);
-      const sq=(((sqty[d]=sqty[d]||{})[cb]=sqty[d][cb]||{})[sl]=sqty[d][cb][sl]||{});sq[code]=Math.round(((sq[code]||0)+q)*100)/100;}
+      (((ssku[d]=ssku[d]||{})[cb]=ssku[d][cb]||{})[sl]=ssku[d][cb][sl]||new Set()).add(code);}
   }
   if(!used)return toast('لم يتم العثور على صفوف صالحة لفروع معروفة');
   const hadTime=ci.time>=0;if(hadTime){S.hourly=S.hourly||{};S.hourlyStaff=S.hourlyStaff||{};}
@@ -2117,8 +2124,7 @@ function ingestSales(wb){
   const mrg=Object.values(agg).every(a=>Object.keys(a).every(cb=>cb===EXPO_KEY));
   for(const d of newDates){S.sales[d]=mrg?(S.sales[d]||{}):{};for(const cb in agg[d]){const ab=agg[d][cb];S.sales[d][cb]=[round2(ab[0]),((inv[d]||{})[cb]||new Set()).size,round2(ab[2]),round2(ab[3])];}S.prod[d]=mrg?Object.assign(S.prod[d]||{},prod[d]):prod[d];
     if(hadTime){S.hourly[d]=mrg?(S.hourly[d]||{}):{};for(const cb in (hourly[d]||{})){S.hourly[d][cb]={};for(const hh in hourly[d][cb]){S.hourly[d][cb][hh]=[round2(hourly[d][cb][hh][0]),hourly[d][cb][hh][1]];}}}
-    if(ci.seller>=0){S.staff[d]=mrg?(S.staff[d]||{}):{};S.staffSku=S.staffSku||{};S.staffSku[d]=mrg?(S.staffSku[d]||{}):{};for(const cb in (staff[d]||{})){S.staff[d][cb]={};S.staffSku[d][cb]={};for(const sl in staff[d][cb]){const se=staff[d][cb][sl];S.staff[d][cb][sl]=[round2(se[0]),(((sinv[d]||{})[cb]||{})[sl]||new Set()).size,round2(se[2]),round2(se[3])];S.staffSku[d][cb][sl]=[...(((ssku[d]||{})[cb]||{})[sl]||new Set())];}}
-      S.staffQty=S.staffQty||{};S.staffQty[d]=mrg?(S.staffQty[d]||{}):{};for(const cb in (sqty[d]||{}))S.staffQty[d][cb]=sqty[d][cb];}
+    if(ci.seller>=0){S.staff[d]=mrg?(S.staff[d]||{}):{};S.staffSku=S.staffSku||{};S.staffSku[d]=mrg?(S.staffSku[d]||{}):{};for(const cb in (staff[d]||{})){S.staff[d][cb]={};S.staffSku[d][cb]={};for(const sl in staff[d][cb]){const se=staff[d][cb][sl];S.staff[d][cb][sl]=[round2(se[0]),(((sinv[d]||{})[cb]||{})[sl]||new Set()).size,round2(se[2]),round2(se[3])];S.staffSku[d][cb][sl]=[...(((ssku[d]||{})[cb]||{})[sl]||new Set())];}}}
     if(hadTime){S.hourlyStaff[d]=mrg?(S.hourlyStaff[d]||{}):{};for(const cb in (hourlyStaff[d]||{})){S.hourlyStaff[d][cb]={};for(const sl in hourlyStaff[d][cb]){S.hourlyStaff[d][cb][sl]={};for(const hh in hourlyStaff[d][cb][sl]){S.hourlyStaff[d][cb][sl][hh]=[round2(hourlyStaff[d][cb][sl][hh][0]),hourlyStaff[d][cb][sl][hh][1]];}}}}}
   saveState();buildFilters();preset('all');
   const per=[...newDates].sort().map(d=>{let n=0;for(const c in S.sales[d])if(mrg?c===EXPO_KEY:c!==EXPO_KEY)n+=S.sales[d][c][1];return `${d} (${n} فاتورة${mrg?' — معرض طيب الحزم':''})`;});
@@ -2128,7 +2134,9 @@ function ingestSales(wb){
 function ingestStock(wb){
   const rows=sheetAOA(wb);
   // find header row containing 'اجمالى المخازن' (old per-branch matrix)
-  let hi=-1;for(let i=0;i<Math.min(rows.length,20);i++){if((rows[i]||[]).some(c=>c!=null&&String(c).includes('اجمالى المخاز'))){hi=i;break;}}
+  // يقبل «اجمالى المخازن» و«إجمالي المخازن» (تقرير INV009/INV010 كميات المخازن) بعد توحيد الهمزات والياء
+  const isTotHdr=c=>c!=null&&norm(c).includes('اجمالي المخاز');
+  let hi=-1;for(let i=0;i<Math.min(rows.length,20);i++){if((rows[i]||[]).some(isTotHdr)){hi=i;break;}}
   if(hi<0){
     // new format: items trial balance (INV030) — header has 'كمية حالية'
     let th=-1;for(let i=0;i<Math.min(rows.length,20);i++){if((rows[i]||[]).some(c=>c!=null&&String(c).includes('كمية حالية'))){th=i;break;}}
@@ -2156,14 +2164,17 @@ function ingestStock(wb){
   const fileStock={},codesInFile=new Set();let n=0;
   for(let i=hi+1;i<rows.length;i++){const r=rows[i]||[];const codeRaw=codeCol>=0?r[codeCol]:null;const nm=nameCol>=0?r[nameCol]:null;
     if(codeRaw==null&&nm==null)continue;const code=String(codeRaw!=null?codeRaw:nm).trim();if(!code)continue;
+    if(r.some(isTotHdr))continue; // صف عناوين مكرر في بداية كل صفحة من التقرير
+    if(codeCol>=0&&!/^\d{3,}$/.test(code))continue;
     if(String(nm||'').includes('اجمال'))continue;codesInFile.add(code);
     if(!S.items[code])S.items[code]=[String(nm||'').trim(),String(nm||'').includes('كيس')?1:0];
-    for(const c in whcol){const v=r[c];if(v==null||v==='')continue;const cb=whcol[c];(fileStock[cb]=fileStock[cb]||{});fileStock[cb][code]=round2((fileStock[cb][code]||0)+(+v||0));}}
+    // الخلية الفارغة = لا رصيد في هذا الفرع (التقرير يترك الأصفار فارغة) → تُحسب 0 ليُحذف الرصيد القديم للصنف
+    for(const c in whcol){const v=r[c];const q=(v==null||v==='')?0:(typeof v==='string'?parseFloat(v.replace(/,/g,'')):+v);const cb=whcol[c];(fileStock[cb]=fileStock[cb]||{});fileStock[cb][code]=round2((fileStock[cb][code]||0)+(isFinite(q)?q:0));}}
   if(!codesInFile.size)return toast('لم يُعثر على أصناف في ملف المخزون');
   // MERGE into existing store stock: update items the file covers (set >0, remove =0), keep other items (e.g. other categories)
   const stock=JSON.parse(JSON.stringify(S.stock||{}));const updStores=new Set();
   for(const cb in fileStock){stock[cb]=stock[cb]||{};for(const code in fileStock[cb]){const q=fileStock[cb][code];if(q>0){stock[cb][code]=q;n++;updStores.add(cb);}else if(stock[cb][code]!=null){delete stock[cb][code];}}}
-  S.stock=stock;S.stockDate=new Date().toISOString().slice(0,10);
+  S.stock=stock;S.stockDate=todayStr();
   saveState();renderAll();toast(`تم تحديث مخزون الفروع ✓ ${updStores.size} فرع، ${n} سجل (دُمج مع المخزون الحالي)`);
 }
 /* INV030 item-grouped: each item row (code+name+total) is followed by per-warehouse sub-rows
@@ -2186,7 +2197,7 @@ function ingestStockItemGrouped(rows,th,codeCol,whNameCol){
   // merge: overwrite covered (store,item) with >0, remove explicit 0, keep items the file does not cover
   const stock=JSON.parse(JSON.stringify(S.stock||{}));const upd=new Set();
   for(const cb in fileStock){stock[cb]=stock[cb]||{};for(const code in fileStock[cb]){const q=fileStock[cb][code];if(q>0){stock[cb][code]=q;n++;upd.add(cb);}else if(stock[cb][code]!=null)delete stock[cb][code];}}
-  S.stock=stock;S.stockDate=new Date().toISOString().slice(0,10);
+  S.stock=stock;S.stockDate=todayStr();
   saveState();renderAll();
   toast(`تم تحديث مخزون الفروع ✓ ${upd.size} فرع، ${n} سجل (دُمج مع المخزون الحالي)${unmatched.size?` — تجاهل ${unmatched.size} مستودع`:''}`);
 }
@@ -2227,7 +2238,7 @@ function ingestStockSectioned(rows,th){
   if(!matched.size)return toast('لم يُطابَق أي مستودع في التقرير مع الفروع المعروفة');
   // file with only the exhibition warehouse (9001): keep the other branches' stock as is
   if(!ranged&&matched.size===1&&matched.has(EXPO_KEY)){for(const cb in (S.stock||{}))if(cb!==EXPO_KEY)stock[cb]=S.stock[cb];}
-  S.stock=stock;S.stockDate=new Date().toISOString().slice(0,10);
+  S.stock=stock;S.stockDate=todayStr();
   saveState();renderAll();
   toast(`تم تحديث مخزون الفروع ✓ ${updStores.size} فرع، ${n} سجل${ranged?' (دُمج مع المخزون الحالي)':''}${unmatched.size?` — تجاهل ${unmatched.size} مستودع`:''}${unmapped?` — ${unmapped} صنف بلا كود مطابق`:''}`);
 }
@@ -2245,7 +2256,7 @@ function ingestStockTotal(rows,th){
     if(!S.items[code])S.items[code]=[nm,nm.includes('كيس')?1:0];
     tot[code]=round2((tot[code]||0)+q);n++;}
   if(!n)return toast('لم يُعثر على أصناف في تقرير الأرصدة');
-  S.stockTotal=tot;S.stockTotalDate=new Date().toISOString().slice(0,10);
+  S.stockTotal=tot;S.stockTotalDate=todayStr();
   saveState();renderAll();toast(`تم تحديث إجمالي أرصدة الشركة ✓ ${n} صنف (بدون تفصيل الفروع — للتفصيل ارفع تقرير المخازن المصفوفة)`);
 }
 
@@ -2307,9 +2318,11 @@ function ingestTarget(wb){
   if(!n)return toast('لم يُطابَق أي فرع في ملف التارجت مع الفروع المعروفة');
   if(S.fixes)for(const bn in S.fixes){if(branches[bn]){if(S.fixes[bn].s)branches[bn].s=S.fixes[bn].s;if(S.fixes[bn].a)branches[bn].a=S.fixes[bn].a;}}
   S.branches=branches;S.targets[month]=tgt;S.targetDays=S.targetDays||{};S.targetDays[month]=days;
+  // التارجت الشهري يُوزَّع دائمًا بالأوزان → إلغاء أي تارجت يومي قديم مرفوع لنفس الشهر
+  if(S.dailyTgt)for(const ds of Object.keys(S.dailyTgt))if(ds.slice(0,7)===month)delete S.dailyTgt[ds];
   S.supColors=S.supColors||{};buildCanon();[...new Set(Object.values(S.branches).map(x=>x.s))].sort((a,b)=>a.localeCompare(b,'ar')).forEach(s=>supColor(s));
   invalidateWeights();saveState();buildFilters();renderAll();
-  toast(`تم تحديث التارجت ✓ ${n} فرع لشهر ${month}${miss?` — تعذّر مطابقة ${miss} فرع`:''}`);
+  toast(`تم تحديث التارجت ✓ ${n} فرع لشهر ${month} — وُزِّع على الأيام بقوة يوم الشهر (الرواتب) × يوم الأسبوع${miss?` — تعذّر مطابقة ${miss} فرع`:''}`);
 }
 
 /* ---- export ---- */
@@ -2332,11 +2345,6 @@ function exportTab(){
     const colSum={};let grand=0;for(const r of rows)for(const hh of hours){colSum[hh]=(colSum[hh]||0)+(r.cells[hh]||0);grand+=(r.cells[hh]||0);}
     aoa.push(['٪ من الإجمالي',...((mode==='store'||mode==='employee')?['']:[]),...hours.map(h=>grand>0?round2(colSum[h]/grand*100):0),100,'']);
     title='تحليل_الساعات_'+(mode==='area'?'منطقة':(mode==='store'?'فرع':'بائع'));}
-  else if(curTab==='t18'){const R=tgRows();aoa=[['استهداف','رقم الصنف','المنتج','السعر','فروع بها مخزون','% من الفروع','مخزون الفروع','مستودع 898','المباع (الفترة)','بيع يومي','أيام التغطية','الحركة','قيمة المخزون','العمولة/حبة','من تاريخ']];
-    R.rows.filter(r=>r.cand||r.tg).sort((a,b)=>(b.tg-a.tg)||(b.lvl-a.lvl)||((b.val||0)-(a.val||0))).forEach(r=>aoa.push([r.tg?'نعم':'',r.it,r.name,r.price,r.nb,round2(r.pctBr),round2(r.stock),r.wh,round2(r.sold),round2(r.daily),r.cov!=null?round2(r.cov):null,r.lvlTxt,r.val!=null?round2(r.val):null,r.comm,r.since||'']));
-    const P=tgPayout();aoa.push([]);aoa.push(['عمولة البائعين',P.dates[0]||'',P.dates[P.dates.length-1]||'']);aoa.push(['البائع','الفرع','المشرف','حبات مستهدفة مباعة','العمولة المستحقة']);
-    Object.values(P.per).sort((a,b)=>b.c-a.c).forEach(e=>{const br=S.branches[e.b]||{};aoa.push([e.sl,br.n||e.b,br.s||'',round2(e.q),round2(e.c)]);});
-    title='الأصناف_المستهدفة_والعمولة';}
   else if(curTab==='t17'){const R=rtCalc();const P=Math.round(R.thr*100);const rows=rtFiltered(R);
     aoa=[['الشهر',R.m,'المحقق حتى',R.asof,'نسبة الهدف',P+'%'],[],['المنطقة','المشرف','الفرع','تارجت الشهر','المحقق من أول الشهر','تحقيق الشهر %','تحقيق حتى تاريخه %',`هدف ${P}%`,'المتبقي','المتوسط اليومي الحالي','المطلوب يوميًا','الزيادة المطلوبة %',...R.rem.map(d=>d+' '+WDAYS[dow(d)]),'الإمكانية']];
     for(const r of rows)aoa.push([r.area,r.sup,r.name,round2(r.mt),round2(r.v),round2(r.ach),r.achTD!=null?round2(r.achTD):null,round2(r.goal),round2(r.need),round2(r.curDaily),r.need>0&&r.reqDaily!=null?round2(r.reqDaily):null,r.need>0&&r.lift!=null?round2(r.lift):null,...r.days.map(x=>Math.round(x)),r.lb]);
@@ -2384,6 +2392,7 @@ function exportTab(){
         aoa.push([S.branches[c].n,S.branches[c].a,it,(S.items[it]||[''])[0],daily>0?round2(daily):0,round2(stock),daily>0?round2(stock/daily):null]);}}
     title='المخزون_والبيع_اليومي';}
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),title.slice(0,30));
+  if(curTab==='t1'){const dws=dtSheet();if(dws)XLSX.utils.book_append_sheet(wb,dws,'هدف_الأيام');}
   const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});const xblob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   saveFile(`${title}_${range}.xlsx`,xblob);toast('تم تصدير التبويب الحالي');
 }
@@ -2391,7 +2400,7 @@ function exportTab(){
 /* ---- clear ---- */
 function openClear(){document.getElementById('clearModal').classList.add('show');}
 function closeClear(){document.getElementById('clearModal').classList.remove('show');}
-async function doClear(){S.onl=null;S.staffQty={};S.sales={};S.prod={};S.stock={};S.staff={};S.staffSku={};S.stockTotal={};S.stockDate=null;S.stockTotalDate=null;await saveState();closeClear();buildFilters();document.getElementById('fFrom').value='';document.getElementById('fTo').value='';renderAll();toast('تم مسح المبيعات والمخزون — بقيت الفروع والتارجت');}
+async function doClear(){S.onl=null;S.sales={};S.prod={};S.stock={};S.staff={};S.staffSku={};S.stockTotal={};S.stockDate=null;S.stockTotalDate=null;await saveState();closeClear();buildFilters();document.getElementById('fFrom').value='';document.getElementById('fTo').value='';renderAll();toast('تم مسح المبيعات والمخزون — بقيت الفروع والتارجت');}
 
 /* ---- init ---- */
 (async function(){
@@ -2405,7 +2414,7 @@ async function doClear(){S.onl=null;S.staffQty={};S.sales={};S.prod={};S.stock={
   if(!S.hourly)S.hourly={};
   if(!S.hourlyStaff)S.hourlyStaff={};
   if(!S.dailyTgt)S.dailyTgt={};
-  ensurePrices();ensureWh();ensureExpo();ensureTgt();
+  ensurePrices();ensureWh();ensureExpo();
   buildCanon();
   if(!S.supColors){S.supColors={};[...new Set(Object.values(S.branches).map(x=>x.s))].sort((a,b)=>a.localeCompare(b,'ar')).forEach(s=>supColor(s));}
   if(!saved)saveState();
