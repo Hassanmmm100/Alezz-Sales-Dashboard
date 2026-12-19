@@ -183,12 +183,21 @@ table.heat{font-size:11px;} table.heat th,table.heat td{padding:5px 6px;} table.
       <button class="btn" onclick="exportTab()">⬇ تصدير التبويب Excel</button>
       <button class="btn danger" onclick="openClear()">🗑 مسح البيانات</button>
       <button class="btn" style="background:var(--sup-bg);border-color:var(--s1);color:var(--s1)" onclick="exportViewer()">👁 نسخة للمدير (عرض فقط)</button>
+      <button class="btn" id="ghBtn" onclick="ghOpen()">🔗 رابط العرض</button>
     </div>
     <div class="btnrow" id="viewerBtns" style="display:none">
       <button class="btn" onclick="exportTab()">⬇ تصدير التبويب Excel</button>
       <span class="status st-good" style="font-size:12.5px;padding:7px 12px">👁 عرض فقط</span>
     </div>
     <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none">
+    <div id="ghModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;padding:16px">
+      <div class="card" style="max-width:520px;width:100%;margin:0">
+        <h3>🔗 رابط العرض التلقائي</h3>
+        <div style="font-size:13.5px;line-height:1.7;margin-bottom:10px">عند تفعيله، كل مرة ترفع فيها ملفًا تُرسل البيانات تلقائيًا إلى GitHub، ويرى من يفتح رابط العرض آخر تحديث خلال دقيقة تقريبًا.<br><b>الحالة:</b> <span id="ghState"></span><br><b>رابط العرض:</b> <span style="direction:ltr;unicode-bidi:embed;font-size:12.5px">https://hassanmmm100.github.io/Alezz-Sales-Dashboard/view.html</span></div>
+        <div class="field" style="margin-bottom:12px"><label>مفتاح GitHub (Fine-grained token) — يُحفظ في هذا المتصفح فقط</label><input type="password" id="ghTok" class="searchbox" autocomplete="off" style="width:100%;direction:ltr" placeholder="github_pat_..."></div>
+        <div class="btnrow"><button class="btn primary" onclick="ghSave()">حفظ وتحديث الرابط الآن</button><button class="btn" onclick="ghPublish()">تحديث الرابط الآن</button><button class="btn" onclick="ghClose()">إغلاق</button><button class="btn danger" onclick="ghForget()">إلغاء الربط</button></div>
+      </div>
+    </div>
   </header>
 
   <div class="filters">
@@ -562,7 +571,7 @@ let S=null, memOnly=false;
 const DB='ezz_dash_db', STORE='kv';
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
 async function loadState(){try{const db=await idb();return await new Promise((res,rej)=>{const t=db.transaction(STORE,'readonly').objectStore(STORE).get('state');t.onsuccess=()=>res(t.result||null);t.onerror=()=>rej(t.error);});}catch(e){memOnly=true;return null;}}
-async function saveState(){if(window.__VIEWER__)return;if(typeof RT!=='undefined')schedulePush();if(memOnly)return;try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(JSON.parse(JSON.stringify(S)),'state');t.oncomplete=res;t.onerror=()=>rej(t.error);});}catch(e){memOnly=true;toast('تعذر الحفظ الدائم — البيانات محفوظة للجلسة الحالية فقط');}}
+async function saveState(){if(window.__VIEWER__)return;if(typeof ghSchedule==='function')ghSchedule();if(typeof RT!=='undefined')schedulePush();if(memOnly)return;try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(JSON.parse(JSON.stringify(S)),'state');t.oncomplete=res;t.onerror=()=>rej(t.error);});}catch(e){memOnly=true;toast('تعذر الحفظ الدائم — البيانات محفوظة للجلسة الحالية فقط');}}
 
 const SERIES=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#4a3aa7','#e34948','#0e7c86','#8a6642'];
 function supColor(sup){if(!S.supColors)S.supColors={};if(!(sup in S.supColors)){S.supColors[sup]=Object.keys(S.supColors).length%SERIES.length;}return SERIES[S.supColors[sup]];}
@@ -2435,12 +2444,58 @@ function openClear(){document.getElementById('clearModal').classList.add('show')
 function closeClear(){document.getElementById('clearModal').classList.remove('show');}
 async function doClear(){S.onl=null;S.sales={};S.prod={};S.stock={};S.staff={};S.staffSku={};S.stockTotal={};S.stockDate=null;S.stockTotalDate=null;await saveState();closeClear();buildFilters();document.getElementById('fFrom').value='';document.getElementById('fTo').value='';renderAll();toast('تم مسح المبيعات والمخزون — بقيت الفروع والتارجت');}
 
+
+/* ===== GitHub view link: owner's uploads are published as data.gz; view.html reads it on every open ===== */
+const GH={owner:'Hassanmmm100',repo:'Alezz-Sales-Dashboard',path:'data.gz',branch:'main',viewUrl:'https://hassanmmm100.github.io/Alezz-Sales-Dashboard/view.html'};
+function ghToken(){try{return localStorage.getItem('ghToken')||'';}catch(e){return '';}}
+function ghLast(){try{return localStorage.getItem('ghLast')||'';}catch(e){return '';}}
+function ghBtnLabel(){const b=document.getElementById('ghBtn');if(!b)return;const t=ghToken();b.textContent=t?'🔗 رابط العرض: مفعّل':'🔗 رابط العرض: غير مفعّل';b.style.borderColor=t?'var(--good-text)':'';}
+function ghOpen(){const m=document.getElementById('ghModal');if(!m)return;document.getElementById('ghTok').value='';
+  const l=ghLast();document.getElementById('ghState').textContent=ghToken()?('مفعّل ✓'+(l?(' — آخر تحديث للرابط: '+new Date(l).toLocaleString('ar-SA-u-nu-latn')):'')):'غير مفعّل — أدخل مفتاح GitHub مرة واحدة';
+  m.style.display='flex';}
+function ghClose(){document.getElementById('ghModal').style.display='none';}
+function ghSave(){const v=document.getElementById('ghTok').value.trim();if(!v){toast('أدخل المفتاح أولًا');return;}
+  try{localStorage.setItem('ghToken',v);}catch(e){toast('تعذر حفظ المفتاح في هذا المتصفح');return;}
+  ghClose();ghBtnLabel();ghPublish();}
+function ghForget(){try{localStorage.removeItem('ghToken');}catch(e){}ghClose();ghBtnLabel();toast('تم إلغاء الربط مع رابط العرض');}
+let ghTimer=null,ghBusy=false,ghAgain=false;
+function ghSchedule(){if(window.__VIEWER__||!ghToken())return;clearTimeout(ghTimer);ghTimer=setTimeout(ghPublish,4000);}
+function ghB64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);}
+async function ghGzip(str){const cs=new CompressionStream('gzip');return await new Response(new Blob([str]).stream().pipeThrough(cs)).arrayBuffer();}
+async function ghPublish(){
+  const tok=ghToken();if(!tok||window.__VIEWER__)return;
+  if(ghBusy){ghAgain=true;return;}ghBusy=true;
+  try{
+    const snap=JSON.parse(JSON.stringify(S));snap.pubAt=new Date().toISOString();
+    const content=ghB64(await ghGzip(JSON.stringify(snap)));
+    const url=`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`;
+    const hd={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    let sha;const g=await fetch(url+'?ref='+GH.branch+'&t='+Date.now(),{headers:{...hd,'Accept':'application/vnd.github.object+json'},cache:'no-store'});
+    if(g.ok)sha=(await g.json()).sha;else if(g.status===401||g.status===403)throw new Error('المفتاح غير صالح أو بلا صلاحية كتابة');else if(g.status!==404)throw new Error('GitHub '+g.status);
+    const p=await fetch(url,{method:'PUT',headers:hd,body:JSON.stringify({message:'تحديث بيانات رابط العرض',content,branch:GH.branch,...(sha?{sha}:{})})});
+    if(!p.ok){const t=await p.text();throw new Error(p.status===401||p.status===403?'المفتاح غير صالح أو بلا صلاحية كتابة':('GitHub '+p.status+' '+t.slice(0,100)));}
+    try{localStorage.setItem('ghLast',snap.pubAt);}catch(e){}
+    toast('تم تحديث رابط العرض ✓ يظهر لمن يفتحه خلال دقيقة تقريبًا');
+  }catch(e){toast('تعذر تحديث رابط العرض: '+e.message);}
+  finally{ghBusy=false;if(ghAgain){ghAgain=false;ghSchedule();}}
+}
+async function ghLoadRemote(path){
+  const r=await fetch(path+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+  const buf=await r.arrayBuffer();const u=new Uint8Array(buf);let txt;
+  if(u[0]===0x1f&&u[1]===0x8b)txt=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  else txt=new TextDecoder().decode(buf); // already decoded by the server
+  return JSON.parse(txt);
+}
+document.addEventListener('DOMContentLoaded',()=>{ghBtnLabel();if(window.claude&&window.claude.use){const b=document.getElementById('ghBtn');if(b)b.style.display='none';}});
+
 /* ---- init ---- */
 (async function(){
   const viewer=(typeof window!=='undefined'&&window.__VIEWER__);
-  const saved=(typeof window!=='undefined'&&window.__SNAPSHOT__)?window.__SNAPSHOT__:(viewer?null:await loadState());
+  let remote=null;if(viewer&&window.__REMOTE__){try{remote=await ghLoadRemote(window.__REMOTE__);}catch(e){setTimeout(()=>toast('تعذر تحميل أحدث البيانات — حدّث الصفحة'),800);}}
+  const saved=remote||((typeof window!=='undefined'&&window.__SNAPSHOT__)?window.__SNAPSHOT__:(viewer?null:await loadState()));
   S=saved||JSON.parse(JSON.stringify(SEED));
   if(viewer)applyViewerMode();
+  if(viewer&&S.pubAt){const h1=document.querySelector('header.top h1');if(h1)h1.textContent='لوحة متابعة المبيعات — شركة العز للعود (عرض فقط) · آخر تحديث '+new Date(S.pubAt).toLocaleString('ar-SA-u-nu-latn',{dateStyle:'short',timeStyle:'short'});}
   if(!S.targetDays)S.targetDays={};
   if(!S.staff)S.staff={};
   if(!S.staffSku)S.staffSku={};
