@@ -1104,7 +1104,7 @@ function renderTransfer(){
     `<div class="kpi"><div class="lbl">فروع لديها فائض</div><div class="val" style="color:var(--good-text)">${fmt(supBr)}</div></div>`;
   let h='<thead><tr>'+th('t5','sup','المشرف')+th('t5','area','المنطقة')+th('t5','it','رقم الصنف')+th('t5','name','المنتج')+th('t5','fromName','من فرع (فائض)')+th('t5','fromStock','مخزون المورّد',1)+th('t5','fromCov','تغطية المورّد',1)+th('t5','toName','إلى فرع (محتاج)')+th('t5','toStock','مخزون المحتاج',1)+th('t5','toDemand','طلب يومي',1)+th('t5','toCov','تغطية المحتاج',1)+th('t5','qty','الكمية المقترحة',1)+'</tr></thead><tbody>';
   if(!rows.length)h+='<tr><td colspan="12"><div class="empty">لا توجد مناقلات مقترحة للفلاتر الحالية — تأكد من رفع المخزون</div></td></tr>';
-  for(const r of rows.slice(0,400)){h+=`<tr><td>${esc(r.sup)}</td><td>${esc(r.area)}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}</td><td style="white-space:normal">${esc(r.fromName)}</td><td class="num">${fmt(r.fromStock)}</td><td class="num">${r.fromCov>=999?'∞':fmt(r.fromCov,1)}</td><td style="white-space:normal">${esc(r.toName)}</td><td class="num">${fmt(r.toStock)}</td><td class="num">${fmt(r.toDemand,1)}</td><td class="num">${fmt(r.toCov,1)}</td><td class="num"><span class="status st-good">↔ ${fmt(r.qty)}</span></td></tr>`;}
+  for(const r of rows.slice(0,400)){h+=`<tr><td>${esc(r.sup)}</td><td>${esc(r.area)}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}${unitLine(r.it,[r.from])}</td><td style="white-space:normal">${esc(r.fromName)}</td><td class="num">${fmt(r.fromStock)}</td><td class="num">${r.fromCov>=999?'∞':fmt(r.fromCov,1)}</td><td style="white-space:normal">${esc(r.toName)}</td><td class="num">${fmt(r.toStock)}</td><td class="num">${fmt(r.toDemand,1)}</td><td class="num">${fmt(r.toCov,1)}</td><td class="num"><span class="status st-good">↔ ${fmt(r.qty)}</span></td></tr>`;}
   h+='</tbody>';document.getElementById('tblTransfer').innerHTML=h;
   document.getElementById('trNote').textContent=S.stockDate?('المخزون بتاريخ '+S.stockDate+' · يُعرض حتى 400 سطر'):'ارفع ملف المخزون لتفعيل هذا التبويب';
 }
@@ -1604,7 +1604,7 @@ function renderWh(){
     h='<thead><tr><th>#</th>'+th('t12','it','رقم الصنف')+th('t12','name','المنتج')+th('t12','wh','مخزون مستودع 898',1)+th('t12','price','السعر',1)+th('t12','daily','متوسط يومي',1)+th('t12','storeTot','مخزون الفروع',1)+th('t12','storeCnt','فروع متوفرة',1)+th('t12','emptyStores','فروع نافدة',1)+'<th>الحالة</th></tr></thead><tbody>';
     if(!rows.length)h+='<tr><td colspan="10"><div class="empty">لا توجد أصناف ضمن هذا العرض</div></td></tr>';
     rows.slice(0,500).forEach((r,i)=>{let cl,lb;if(!r.inWh){cl='st-warn';lb='بالفروع دون مستودع 898';}else if(r.storeTot===0){cl='st-critical';lb='بمستودع 898 دون الفروع';}else if(r.emptyStores>0){cl='st-serious';lb='يحتاج توزيع';}else{cl='st-good';lb='متوفر';}
-      h+=`<tr><td>${i+1}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}</td><td class="num">${r.inWh?fmt(r.wh):'—'}</td><td class="num">${priceCell(r.it)}</td><td class="num">${fmt(r.daily,2)}</td><td class="num">${fmt(r.storeTot)}</td><td class="num">${fmt(r.storeCnt)}</td><td class="num">${r.emptyStores>0?('<span class="status st-serious">'+fmt(r.emptyStores)+'</span>'):'0'}</td><td><span class="status ${cl}">${lb}</span></td></tr>`;});
+      h+=`<tr><td>${i+1}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}${unitLine(r.it,selStores())}</td><td class="num">${r.inWh?fmt(r.wh):'—'}</td><td class="num">${priceCell(r.it)}</td><td class="num">${fmt(r.daily,2)}</td><td class="num">${fmt(r.storeTot)}</td><td class="num">${fmt(r.storeCnt)}</td><td class="num">${r.emptyStores>0?('<span class="status st-serious">'+fmt(r.emptyStores)+'</span>'):'0'}</td><td><span class="status ${cl}">${lb}</span></td></tr>`;});
     document.getElementById('whNote').textContent='«مخزون مستودع 898» — = غير موجود بملف مستودع 898 · «فروع متوفرة» = عدد الفروع التي لديها الصنف · «فروع نافدة» = فروع تبيع الصنف وبلا مخزون · متوسط يومي = مبيعات الشركة للصنف ÷ أيام الفترة · يُعرض حتى 500 صنف · اضغط رأس أي عمود للترتيب.';
   }
   h+='</tbody>';document.getElementById('tblWh').innerHTML=h;
@@ -1783,7 +1783,7 @@ function renderSlow(){
     const s=sortSt.t10;if(s)rows.sort((a,b)=>cmpRows(a,b,s.k,s.d));else rows.sort((a,b)=>(b.never?9999:b.dns)-(a.never?9999:a.dns)||b.stock-a.stock);
     h='<thead><tr><th>#</th>'+th('t10','it','رقم الصنف')+th('t10','name','المنتج')+th('t10','price','السعر',1)+th('t10','branchName','الفرع')+th('t10','area','المنطقة')+th('t10','stock','المخزون',1)+th('t10','sold','مباع بالفترة',1)+th('t10','daily','متوسط يومي',1)+th('t10','dns','أيام بدون بيع',1)+'<th>الحالة</th></tr></thead><tbody>';
     if(!rows.length)h+='<tr><td colspan="11"><div class="empty">لا توجد أصناف ضمن الحد المحدد</div></td></tr>';
-    rows.slice(0,500).forEach((r,i)=>{const[cl,lb]=slowCls(r);h+=`<tr><td>${i+1}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}</td><td class="num">${priceCell(r.it)}</td><td style="white-space:normal">${esc(r.branchName)}</td><td>${esc(r.area)}</td><td class="num">${fmt(r.stock)}</td><td class="num">${fmt(r.sold)}</td><td class="num">${fmt(r.daily,2)}</td><td class="num">${r.never?('لم يُبع ('+fmt(r.dns)+'+)'):fmt(r.dns)}</td><td><span class="status ${cl}">${lb}</span></td></tr>`;});
+    rows.slice(0,500).forEach((r,i)=>{const[cl,lb]=slowCls(r);h+=`<tr><td>${i+1}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}${unitLine(r.it,[r.branch])}</td><td class="num">${priceCell(r.it)}</td><td style="white-space:normal">${esc(r.branchName)}</td><td>${esc(r.area)}</td><td class="num">${fmt(r.stock)}</td><td class="num">${fmt(r.sold)}</td><td class="num">${fmt(r.daily,2)}</td><td class="num">${r.never?('لم يُبع ('+fmt(r.dns)+'+)'):fmt(r.dns)}</td><td><span class="status ${cl}">${lb}</span></td></tr>`;});
   } else {
     rows.sort((a,b)=>a.area.localeCompare(b.area,'ar')||a.branchName.localeCompare(b.branchName,'ar')||(b.never?9999:b.dns)-(a.never?9999:a.dns)||b.stock-a.stock);
     const byA={};for(const r of rows){((byA[r.area]=byA[r.area]||{})[r.branch]=byA[r.area][r.branch]||[]).push(r);}
@@ -1842,7 +1842,7 @@ function renderNearStock(){
     const s=sortSt.t7;if(s)rows.sort((a,b)=>cmpRows(a,b,s.k,s.d));else rows.sort((a,b)=>a.cov-b.cov||b.daily-a.daily);
     h='<thead><tr><th>#</th>'+th('t7','it','رقم الصنف')+th('t7','name','المنتج')+th('t7','branchName','الفرع')+th('t7','area','المنطقة')+th('t7','stock','المخزون',1)+th('t7','daily','بيع يومي',1)+th('t7','cov','أيام التغطية',1)+'<th>الحالة</th></tr></thead><tbody>';
     if(!rows.length)h+='<tr><td colspan="9"><div class="empty">لا توجد أصناف ضمن الحد المحدد</div></td></tr>';
-    rows.slice(0,500).forEach((r,i)=>{const[cl,lb]=stCls(r.cov);h+=`<tr><td>${i+1}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}</td><td style="white-space:normal">${esc(r.branchName)}</td><td>${esc(r.area)}</td><td class="num">${fmt(r.stock)}</td><td class="num">${fmt(r.daily,1)}</td><td class="num">${fmt(r.cov,1)}</td><td><span class="status ${cl}">${lb}</span></td></tr>`;});
+    rows.slice(0,500).forEach((r,i)=>{const[cl,lb]=stCls(r.cov);h+=`<tr><td>${i+1}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:180px">${esc(r.name)}${unitLine(r.it,[r.branch])}</td><td style="white-space:normal">${esc(r.branchName)}</td><td>${esc(r.area)}</td><td class="num">${fmt(r.stock)}</td><td class="num">${fmt(r.daily,1)}</td><td class="num">${fmt(r.cov,1)}</td><td><span class="status ${cl}">${lb}</span></td></tr>`;});
   } else {
     rows.sort((a,b)=>a.area.localeCompare(b.area,'ar')||a.branchName.localeCompare(b.branchName,'ar')||a.cov-b.cov);
     const byA={};for(const r of rows){((byA[r.area]=byA[r.area]||{})[r.branch]=byA[r.area][r.branch]||[]).push(r);}
@@ -1889,14 +1889,16 @@ function renderStockSearch(){
     const totStock=rows.reduce((x,r)=>x+r.stock,0);const nSell=rows.filter(r=>r.daily>0).length;
     let h='<thead><tr><th>#</th>'+th('t8','it','رقم الصنف')+th('t8','name','المنتج')+th('t8','daily','متوسط البيع اليومي',1)+th('t8','stock','المخزون المتاح',1)+th('t8','cov','أيام التغطية',1)+'<th>الحالة</th></tr></thead><tbody>';
     if(!rows.length)h+='<tr><td colspan="7"><div class="empty">لا توجد أصناف مطابقة لهذا الفرع</div></td></tr>';
-    rows.slice(0,600).forEach((r,i)=>{const cov=r.cov;const cls=cov==null?'st-na':(cov===Infinity?'st-good':(cov<7?'st-critical':(cov<14?'st-warn':'st-good')));const lb=cov==null?'—':(cov===Infinity?'راكد/بلا بيع':(cov<7?'منخفض':(cov<14?'متوسط':'جيد')));h+=`<tr><td>${i+1}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:200px">${esc(r.name)}</td><td class="num">${r.daily>0?fmt(r.daily,2):'0'}</td><td class="num">${fmt(r.stock)}</td><td class="num">${cov==null?'—':(cov===Infinity?'∞':fmt(cov,1))}</td><td><span class="status ${cls}">${lb}</span></td></tr>`;});
+    rows.slice(0,600).forEach((r,i)=>{const cov=r.cov;const cls=cov==null?'st-na':(cov===Infinity?'st-good':(cov<7?'st-critical':(cov<14?'st-warn':'st-good')));const lb=cov==null?'—':(cov===Infinity?'راكد/بلا بيع':(cov<7?'منخفض':(cov<14?'متوسط':'جيد')));const ue=unitsOf(r.it,[c]);const one=ue&&ue.length===1?` <span style="color:var(--muted);font-size:12px">(${esc(ue[0][0])})</span>`:'';
+      h+=`<tr><td>${i+1}</td><td>${esc(r.it)}</td><td style="white-space:normal;min-width:200px">${esc(r.name)}${one}</td><td class="num">${r.daily>0?fmt(r.daily,2):'0'}</td><td class="num">${fmt(r.stock)}</td><td class="num">${cov==null?'—':(cov===Infinity?'∞':fmt(cov,1))}</td><td><span class="status ${cls}">${lb}</span></td></tr>`;
+      if(ue&&ue.length>1)for(const [u,v] of ue)h+=`<tr style="background:var(--sup-bg)"><td></td><td></td><td style="white-space:normal;font-size:12.5px;color:var(--ink2)">↳ ${esc(r.name)} — <b>${esc(u)}</b></td><td class="num" style="color:var(--muted)">—</td><td class="num">${fmt(v)}</td><td></td><td></td></tr>`;});
     h+='</tbody>';
     box.innerHTML=`<div class="kpis">`+
       `<div class="kpi"><div class="lbl">عدد الأصناف المعروضة</div><div class="val">${fmt(rows.length)}</div></div>`+
       `<div class="kpi"><div class="lbl">أصناف عليها حركة بيع</div><div class="val">${fmt(nSell)}</div></div>`+
       `<div class="kpi"><div class="lbl">إجمالي قطع المخزون</div><div class="val" style="color:var(--s1)">${fmt(totStock)}</div></div>`+
       `</div>`+
-      `<div class="card"><h3>أصناف فرع «${esc(S.branches[c].n)}» — متوسط البيع اليومي والمخزون المتاح</h3><div class="tblwrap"><table id="tblSq">${h}</table></div><div class="note">متوسط البيع اليومي = الكمية المباعة (صافية) ÷ أيام الفترة المحددة (${selDates().length} يوم) · المخزون بتاريخ ${S.stockDate} (بدون التستر) · المستهلكات مستبعدة · يُعرض حتى 600 صنف — استخدم البحث للمزيد · اضغط رأس العمود للترتيب</div></div>`;
+      `<div class="card"><h3>أصناف فرع «${esc(S.branches[c].n)}» — متوسط البيع اليومي والمخزون المتاح</h3><div class="tblwrap"><table id="tblSq">${h}</table></div><div class="note">متوسط البيع اليومي = الكمية المباعة (صافية) ÷ أيام الفترة المحددة (${selDates().length} يوم) · الأصناف التي لها أكثر من عبوة (تولة / ربع تولة / اوقية / 100 جرام…) تظهر عبواتها تحت الصنف بعلامة ↳، والبيع اليومي للصنف كله لأن ملف المبيعات لا يفصل العبوة · المخزون بتاريخ ${S.stockDate} (بدون التستر) · المستهلكات مستبعدة · يُعرض حتى 600 صنف — استخدم البحث للمزيد · اضغط رأس العمود للترتيب</div></div>`;
     return;
   }
   // MODE B: no specific store -> search an item, show its daily sales + stock across the selected scope (by store / by area)
@@ -1919,10 +1921,10 @@ function renderStockSearch(){
     } else {
       let rows=perBranch.slice();if(hideZero)rows=rows.filter(r=>r.stock>0||r.daily>0);rows.sort((x,y)=>y.daily-x.daily||y.stock-x.stock);
       inner='<table><thead><tr><th>الفرع</th><th>المنطقة</th><th class="num">متوسط البيع اليومي</th><th class="num">المخزون المتاح</th><th class="num">أيام التغطية</th></tr></thead><tbody>'+
-        (rows.length?rows.map(r=>{const cov=r.daily>0?r.stock/r.daily:null;const cls=cov==null?'':(cov<7?'st-critical':(cov<14?'st-warn':'st-good'));return `<tr><td style="white-space:normal">${esc(r.name)}</td><td>${esc(r.area)}</td><td class="num">${r.daily>0?fmt(r.daily,2):'0'}</td><td class="num">${fmt(r.stock)}</td><td class="num">${cov!=null?`<span class="status ${cls}">${fmt(cov,1)}</span>`:'—'}</td></tr>`;}).join(''):'<tr><td colspan="5"><div class="empty">لا يوجد رصيد أو حركة في النطاق المحدد</div></td></tr>')+'</tbody>';
+        (rows.length?rows.map(r=>{const cov=r.daily>0?r.stock/r.daily:null;const cls=cov==null?'':(cov<7?'st-critical':(cov<14?'st-warn':'st-good'));return `<tr><td style="white-space:normal">${esc(r.name)}</td><td>${esc(r.area)}</td><td class="num">${r.daily>0?fmt(r.daily,2):'0'}</td><td class="num">${fmt(r.stock)}${unitLine(it,[r.c])}</td><td class="num">${cov!=null?`<span class="status ${cls}">${fmt(cov,1)}</span>`:'—'}</td></tr>`;}).join(''):'<tr><td colspan="5"><div class="empty">لا يوجد رصيد أو حركة في النطاق المحدد</div></td></tr>')+'</tbody>';
     }
     const compTot=(S.stockTotal&&S.stockTotal[it]!=null)?` · إجمالي أرصدة الشركة: ${fmt(S.stockTotal[it])}`:'';
-    html+=`<div class="card" style="margin-bottom:14px"><h3>${esc(name)} <span style="color:var(--muted);font-weight:600">· رقم ${esc(it)} · إجمالي المتاح (الفروع المحددة): ${fmt(totStock)} · متوسط بيع يومي: ${fmt(totDaily,1)}${compTot}</span></h3><div class="tblwrap">${inner}</div></div>`;
+    html+=`<div class="card" style="margin-bottom:14px"><h3>${esc(name)} <span style="color:var(--muted);font-weight:600">· رقم ${esc(it)} · إجمالي المتاح (الفروع المحددة): ${fmt(totStock)} · متوسط بيع يومي: ${fmt(totDaily,1)}${compTot}</span>${unitLine(it,codes)}</h3><div class="tblwrap">${inner}</div></div>`;
   }
   if(matches.length>20)html+=`<div class="note" style="padding:0 4px">عُرض أول 20 صنفًا من ${matches.length} مطابقة — حدّد البحث أكثر.</div>`;
   box.innerHTML=html;
@@ -2218,9 +2220,9 @@ function ingestStockItemGrouped(rows,th,codeCol,whNameCol){
 function ingestStockFlat(rows,hi){
   const hdr=rows[hi];
   const ex=names=>{const i=hdr.findIndex(c=>names.includes(String(c==null?'':c).trim()));return i>=0?i:findCol(hdr,names);};
-  const qC=ex(['الرصيد']),whC=ex(['المخزن']),whCodeC=ex(['كود المخزن']),cC=ex(['كود الصنف']),nC=ex(['اسم الصنف','أسم الصنف']);
+  const qC=ex(['الرصيد']),whC=ex(['المخزن']),whCodeC=ex(['كود المخزن']),cC=ex(['كود الصنف']),nC=ex(['اسم الصنف','أسم الصنف']),unC=ex(['الوحدة']);
   if(qC<0||whC<0||cC<0)return toast('تنسيق ملف المخزون غير متوقع — المطلوب: كود الصنف، المخزن، الرصيد');
-  const fileStock={},wh898={};const matched=new Set(),unmatched=new Set();let skippedTester=0,n=0;
+  const fileStock={},fileUnits={},wh898={};const matched=new Set(),unmatched=new Set();let skippedTester=0,n=0;
   for(let i=hi+1;i<rows.length;i++){
     const r=rows[i]||[];const code=r[cC]!=null?String(r[cC]).trim():'';if(!/^\d{4,}$/.test(code))continue;
     const whName=String(r[whC]==null?'':r[whC]).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();const whCode=whCodeC>=0&&r[whCodeC]!=null?String(r[whCodeC]).trim():'';
@@ -2231,12 +2233,15 @@ function ingestStockFlat(rows,hi){
     if(whName.includes('المعارض')&&!isExpoName(whName)&&whCode!=='9001')continue;
     const cb=(whCode==='9001'&&typeof EXPO_KEY!=='undefined'&&S.branches[EXPO_KEY])?EXPO_KEY:matchBranch(whName.replace(/^مخزن\s*/,''));
     if(!cb){unmatched.add(whName);continue;}
-    matched.add(cb);const fs=(fileStock[cb]=fileStock[cb]||{});fs[code]=round2((fs[code]||0)+q); // units of the same item (تولة / ربع تولة…) are added together
+    matched.add(cb);const fs=(fileStock[cb]=fileStock[cb]||{});fs[code]=round2((fs[code]||0)+q);
+    const un=unC>=0?String(r[unC]||'').replace(/\s+/g,' ').trim():'';if(un){const fu=((fileUnits[cb]=fileUnits[cb]||{})[code]=fileUnits[cb][code]||{});fu[un]=round2((fu[un]||0)+q);} // units of the same item (تولة / ربع تولة…) are added together
   }
   if(!matched.size)return toast('لم يُطابَق أي مخزن في الملف مع الفروع المعروفة');
   // the file is a full snapshot per warehouse: replace each matched branch's stock, keep branches not in the file
   const stock=JSON.parse(JSON.stringify(S.stock||{}));
-  for(const cb of matched){const o={};for(const code in fileStock[cb]){const q=fileStock[cb][code];if(q>0){o[code]=q;n++;}}stock[cb]=o;}
+  S.stockU=S.stockU||{};
+  for(const cb of matched){const o={};for(const code in fileStock[cb]){const q=fileStock[cb][code];if(q>0){o[code]=q;n++;}}stock[cb]=o;
+    const uo={};for(const code in (fileUnits[cb]||{})){const e={};for(const k in fileUnits[cb][code]){const v=fileUnits[cb][code][k];if(v>0)e[k]=v;}if(Object.keys(e).length)uo[code]=e;}S.stockU[cb]=uo;}
   S.stock=stock;S.stockDate=todayStr();
   if(Object.keys(wh898).length){const w={};for(const c in wh898)if(wh898[c]>0)w[c]=wh898[c];S.whStock=w;S.whStockDate=todayStr();}
   saveState();renderAll();
@@ -2244,6 +2249,13 @@ function ingestStockFlat(rows,hi){
   toast(`تم تحديث مخزون الفروع ✓ ${matched.size} فرع، ${fmt(n)} صنف/فرع${skippedTester?` · استُبعدت مخازن التستر`:''}${miss.length?` · لم يُطابَق: ${miss.slice(0,3).join('، ')}${miss.length>3?'…':''}`:''}`);
   if(miss.length)console.warn('Unmatched warehouses:',miss);
 }
+
+
+/* ---- pack sizes (الوحدة) from the INV030 stock report: one code can be stocked as تولة / ربع تولة / اوقية / 100 جرام ... ---- */
+function unitsOf(code,branches){const o={};const U=S.stockU||{};for(const b of branches){const u=U[b];if(!u||!u[code])continue;for(const k in u[code])o[k]=(o[k]||0)+u[code][k];}
+  const e=Object.entries(o).filter(([k,v])=>v>0);if(!e.length)return null;if(e.length===1&&e[0][0]==='حبة')return null;return e.sort((a,b)=>b[1]-a[1]);}
+function unitLine(code,branches){const e=unitsOf(code,branches);if(!e)return '';
+  return `<div style="font-size:11.5px;color:var(--muted);margin-top:3px">${e.map(([k,v])=>`<span style="white-space:nowrap">${esc(k)}: <b style="color:var(--ink)">${fmt(v)}</b></span>`).join(' · ')}</div>`;}
 
 /* new format: INV030 sectioned per-warehouse (each branch is a "NNN مخزن ..." section) */
 function ingestStockSectioned(rows,th){
