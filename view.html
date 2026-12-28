@@ -579,8 +579,9 @@ const SERIES=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#4a3a
 
 /* supervisor renamed: Madinah region — فهد الرشيدى → رائد الحربي (applies to stored data, target files and the view link) */
 const SUP_RENAME={'فهد الرشيدى':'رائد الحربي','فهد الرشيدي':'رائد الحربي','فهد الرشيدى ':'رائد الحربي'};
-function applySupRename(){try{if(!S||!S.branches)return;for(const c in S.branches){const b=S.branches[c];const n=SUP_RENAME[String(b.s||'').trim()];if(n)b.s=n;}
-  if(S.supColors){for(const o in SUP_RENAME){if(o in S.supColors){if(!(SUP_RENAME[o] in S.supColors))S.supColors[SUP_RENAME[o]]=S.supColors[o];delete S.supColors[o];}}}}catch(e){}}
+function supRenameOf(name){const k=String(name||'').replace(/[\s\u200b-\u200f\u00a0ـ]/g,'').replace(/[ىیي]/g,'ي');return /^فهد(ال)?رشيد/.test(k)||/^فهد$/.test(k)?'رائد الحربي':null;}
+function applySupRename(){try{if(!S)return;if(S.branches)for(const c in S.branches){const b=S.branches[c];const n=supRenameOf(b.s);if(n)b.s=n;}
+  if(S.supColors){for(const o of Object.keys(S.supColors)){const n=supRenameOf(o);if(n){if(!(n in S.supColors))S.supColors[n]=S.supColors[o];delete S.supColors[o];}}}}catch(e){}}
 
 function supColor(sup){if(!S.supColors)S.supColors={};if(!(sup in S.supColors)){S.supColors[sup]=Object.keys(S.supColors).length%SERIES.length;}return SERIES[S.supColors[sup]];}
 
