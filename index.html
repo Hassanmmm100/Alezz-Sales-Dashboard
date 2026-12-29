@@ -2050,9 +2050,37 @@ function applyViewerMode(){
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('fileInput').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
-    if(pickMode==='sales')ingestSales(wb);else if(pickMode==='stock')ingestStock(wb);else if(pickMode==='target')ingestTarget(wb);else if(pickMode==='price')ingestPrices(wb);else if(pickMode==='wh')ingestWhStock(wb);else if(pickMode==='onl')ingestOnl(wb,f.name);
+    if(pickMode==='sales'){ingestSales(wb);portalPush(f);}else if(pickMode==='stock')ingestStock(wb);else if(pickMode==='target')ingestTarget(wb);else if(pickMode==='price')ingestPrices(wb);else if(pickMode==='wh')ingestWhStock(wb);else if(pickMode==='onl')ingestOnl(wb,f.name);
   }catch(err){toast('خطأ في قراءة الملف: '+err.message);}
 });});
+/* ===== رفع المبيعات لبوابة مبيعات الموظفين (Google Apps Script) — نفس الملف المرفوع للوحة ===== */
+const PORTAL_URL='https://script.google.com/macros/s/AKfycbyDc-ArNea6oVofhf8asirGA-Ghzvw0gQewjYqgq2mmYohBPx8SGam_IHRCGn8ZtMPUoA/exec';
+function portalKey(){try{return localStorage.getItem('portalKey')||'';}catch(e){return '';}}
+async function portalPush(f){
+  if(window.__VIEWER__)return;
+  let key=portalKey();
+  if(!key){
+    key=(prompt('أدخل مفتاح رفع المبيعات لبوابة الموظفين (مرة واحدة فقط على هذا الجهاز):')||'').trim();
+    if(!key){toast('تم تحديث اللوحة — لم يُرسل الملف لبوابة الموظفين (بدون مفتاح)');return;}
+    try{localStorage.setItem('portalKey',key);}catch(e){}
+  }
+  try{
+    toast('جارٍ إرسال الملف لبوابة الموظفين…');
+    const b=new Uint8Array(await f.arrayBuffer());let x='';for(let i=0;i<b.length;i+=32768)x+=String.fromCharCode.apply(null,b.subarray(i,i+32768));
+    const d=new Date(),p=n=>String(n).padStart(2,'0');
+    const name='dash_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+'.xlsx';
+    const r=await fetch(PORTAL_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key,b64:btoa(x),name})});
+    const j=await r.json();
+    if(!j.ok){
+      if(j.msg==='denied'){try{localStorage.removeItem('portalKey');}catch(e){}throw new Error('المفتاح غير صحيح — ارفع الملف مرة ثانية وأدخل المفتاح الصحيح');}
+      throw new Error(j.msg||'خطأ غير معروف');
+    }
+    const res=j.result||{};
+    if(res.busy){toast('بوابة الموظفين مشغولة الآن — وصل الملف وسيُقرأ خلال 5 دقائق');return;}
+    const m=(res.msgs||[]).map(s=>s.replace(/^[^—]*—\s*/,'')).join(' | ');
+    toast(res.err?('⚠ بوابة الموظفين: '+m):('✅ تم تحديث بوابة الموظفين — '+m));
+  }catch(e){toast('تعذّر تحديث بوابة الموظفين: '+e.message);}
+}
 function sheetAOA(wb,name){return XLSX.utils.sheet_to_json(wb.Sheets[name||wb.SheetNames[0]],{header:1,defval:null,raw:true});}
 function findCol(hdr,names){for(let i=0;i<hdr.length;i++){const h=String(hdr[i]==null?'':hdr[i]).trim();if(names.some(n=>h===n||h.includes(n)))return i;}return -1;}
 
