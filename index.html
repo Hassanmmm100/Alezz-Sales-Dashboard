@@ -225,6 +225,7 @@ table.heat{font-size:11px;} table.heat th,table.heat td{padding:5px 6px;} table.
   </div>
 
   <div class="tabs">
+    <button class="tab" data-t="t19" onclick="showTab('t19')">🤖 المساعد الذكي</button>
     <button class="tab on" data-t="t1" onclick="showTab('t1')">📊 نظرة عامة</button>
     <button class="tab" data-t="t2" onclick="showTab('t2')">👥 المشرفون والفروع</button>
     <button class="tab" data-t="t13" onclick="showTab('t13')">⏰ تحليل الساعات</button>
@@ -328,6 +329,44 @@ table.heat{font-size:11px;} table.heat th,table.heat td{padding:5px 6px;} table.
       <div style="position:relative;height:240px"><canvas id="chDomW"></canvas></div>
       <div class="tblwrap" style="margin-top:10px"><table id="tblDowW"></table></div>
       <div class="note" id="domNote"></div>
+    </div>
+  </div>
+
+  <!-- TAB 19: AI assistant -->
+  <div class="panel" id="t19">
+    <style>
+      .aiQ{margin:14px 0 6px auto;max-width:85%;width:fit-content;background:var(--sup-bg);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:700}
+      .aiA{margin:6px 0 14px}.aiTxt{line-height:1.8;font-size:14.5px;padding:4px 2px}
+      .aiChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.aiChips button{font-size:13px}
+      #aiInput{width:100%;min-height:54px;resize:vertical;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+    </style>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">🤖 المساعد الذكي</h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="note" id="aiMode" style="margin:0"></span><button class="btn" id="aiGear" onclick="aiSettings(true)">⚙</button><button class="btn" onclick="aiClear()">مسح المحادثة</button></div>
+      </div>
+      <div class="note" id="aiData" style="margin-top:4px"></div>
+      <div id="aiSet" style="display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+        <div style="font-size:13.5px;line-height:1.7;margin-bottom:8px">المساعد على هذه الصفحة يعمل بمفتاح <b>Anthropic API</b> (من console.anthropic.com — مدفوع حسب الاستخدام). يُحفظ المفتاح في هذا المتصفح فقط، وتُرسل إليه أرقام مجمّعة من اللوحة عند كل سؤال. الحالة: <b id="aiKeyState"></b></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="password" id="aiKeyIn" class="searchbox" autocomplete="off" placeholder="sk-ant-..." style="flex:1;min-width:220px;direction:ltr"><button class="btn primary" onclick="aiSaveKey()">حفظ</button><button class="btn danger" onclick="aiForgetKey()">حذف المفتاح</button><button class="btn" onclick="aiSettings(false)">إغلاق</button></div>
+      </div>
+    </div>
+    <div id="aiEmpty" class="card" style="text-align:center;padding:28px 16px">
+      <div style="font-size:15px;font-weight:700;margin-bottom:6px">اطلب أي تحليل من بيانات اللوحة، وسأعرضه لك بالجداول والرسوم</div>
+      <div class="note">يقرأ المبيعات والتارجت والمخزون والبائعين المرفوعة في هذه الصفحة</div>
+      <div class="aiChips" style="justify-content:center">
+        <button class="btn" onclick="aiSend(this.textContent)">قارن مبيعات كل الفروع للشهر الحالي مع الشهر السابق</button>
+        <button class="btn" onclick="aiSend(this.textContent)">مقارنة شاملة لفروع جدة هذا الشهر والشهر الماضي</button>
+        <button class="btn" onclick="aiSend(this.textContent)">ما الأصناف التي زادت أو قلت مبيعاتها هذا الشهر مقارنة بالشهر السابق؟</button>
+        <button class="btn" onclick="aiSend(this.textContent)">أداء المشرفين الأسبوع الماضي مقابل الذي قبله</button>
+        <button class="btn" onclick="aiSend(this.textContent)">أفضل 10 بائعين هذا الشهر بمتوسط الفاتورة</button>
+        <button class="btn" onclick="aiSend(this.textContent)">الأصناف التي ستنفد خلال أسبوعين في الفروع</button>
+      </div>
+    </div>
+    <div id="aiLog"></div>
+    <div class="card" style="position:sticky;bottom:8px;z-index:5">
+      <textarea id="aiInput" placeholder="مثال: مبيعات فرع الصفا الشهر الحالي مقارنة بالسابق مع السبب… (Enter للإرسال)"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px"><span class="note" id="aiStatus" style="margin:0"></span><div style="display:flex;gap:8px"><button class="btn" onclick="aiStop()">إيقاف</button><button class="btn primary" id="aiSendBtn" onclick="aiSend()">إرسال ➤</button></div></div>
     </div>
   </div>
 
@@ -1123,7 +1162,7 @@ function renderTransfer(){
   document.getElementById('trNote').textContent=S.stockDate?('المخزون بتاريخ '+S.stockDate+' · يُعرض حتى 400 سطر'):'ارفع ملف المخزون لتفعيل هذا التبويب';
 }
 
-function renderAll(){applySupRename();invalidateWeights();renderInfo();if(curTab==='t1')renderOverview();else if(curTab==='t2')renderSupTable();else if(curTab==='t13')renderHourlyTab();else if(curTab==='t9')renderSupCompare();else if(curTab==='t3')renderProducts();else if(curTab==='t4')renderLost();else if(curTab==='t5')renderTransfer();else if(curTab==='t6')renderStaff();else if(curTab==='t7')renderNearStock();else if(curTab==='t10')renderSlow();else if(curTab==='t11')renderItemPerf();else if(curTab==='t12')renderWh();else if(curTab==='t14')renderOnl();else if(curTab==='t15')renderWeekly();else if(curTab==='t16')renderExpo();else if(curTab==='t17')renderRT();else renderStockSearch();}
+function renderAll(){applySupRename();invalidateWeights();renderInfo();if(curTab==='t1')renderOverview();else if(curTab==='t2')renderSupTable();else if(curTab==='t13')renderHourlyTab();else if(curTab==='t9')renderSupCompare();else if(curTab==='t3')renderProducts();else if(curTab==='t4')renderLost();else if(curTab==='t5')renderTransfer();else if(curTab==='t6')renderStaff();else if(curTab==='t7')renderNearStock();else if(curTab==='t10')renderSlow();else if(curTab==='t11')renderItemPerf();else if(curTab==='t12')renderWh();else if(curTab==='t14')renderOnl();else if(curTab==='t15')renderWeekly();else if(curTab==='t16')renderExpo();else if(curTab==='t17')renderRT();else if(curTab==='t19')renderAI();else renderStockSearch();}
 
 
 
@@ -2579,6 +2618,146 @@ async function ghLoadEncrypted(path){
   }
 }
 function ghLogout(){try{localStorage.removeItem('viewPass');}catch(e){}location.reload();}
+
+
+/* ===================== TAB 19: AI assistant — asks Claude, which calls the page's own data tools ===================== */
+const AI={msgs:[],busy:false,ctrl:null};
+function aiKey(){try{return localStorage.getItem('aiKey')||'';}catch(e){return '';}}
+function aiInClaude(){return !!(window.claude&&window.claude.use);}
+/* ---------- data engine ---------- */
+function aiBr(c){const b=S.branches[c]||{};return {branch:b.n||c,area:b.a||'',supervisor:b.s||''};}
+function aiDates(from,to){const ds=allDates();return ds.filter(d=>(!from||d>=from)&&(!to||d<=to));}
+function aiNorm(s){return String(s||'').replace(/[\s\u200b-\u200f\u00a0ـ]/g,'').replace(/[إأآا]/g,'ا').replace(/[ىیي]/g,'ي').replace(/ة/g,'ه').toLowerCase();}
+function aiPickBranches(f){f=f||{};let ks=mainKeys();const has=(arr,v)=>!arr||!arr.length||arr.some(x=>aiNorm(v).includes(aiNorm(x))||aiNorm(x).includes(aiNorm(v)));
+  if(f.branches&&f.branches.length)ks=ks.filter(c=>f.branches.some(x=>{const n=aiNorm(x);return aiNorm(c).includes(n)||aiNorm(S.branches[c].n).includes(n);}));
+  if(f.supervisors&&f.supervisors.length)ks=ks.filter(c=>has(f.supervisors,S.branches[c].s));
+  if(f.areas&&f.areas.length)ks=ks.filter(c=>has(f.areas,S.branches[c].a));
+  if(f.include_exhibition&&typeof EXPO_KEY!=='undefined'&&S.branches[EXPO_KEY])ks.push(EXPO_KEY);
+  return ks;}
+function aiPickItems(list){if(!list||!list.length)return null;const out=new Set();
+  for(const q of list){const n=aiNorm(q);for(const it in S.items){if(it===String(q).trim()||aiNorm(S.items[it][0]).includes(n))out.add(it);}}return out;}
+function aiPeriodKey(d,by){if(by==='day')return d;if(by==='month')return d.slice(0,7);if(by==='week')return weekStart(d);if(by==='weekday')return WDAYS[dow(d)];return d;}
+function aiMetrics(e){const o={sales:round2(e.v),invoices:e.inv,avg_invoice:e.inv?round2(e.v/e.inv):null,qty:round2(e.qn),basket:e.inv?round2(e.qn/e.inv):null};if(e.t!=null){o.target=round2(e.t);o.achievement_pct=e.t>0?round2(e.v/e.t*100):null;}return o;}
+function aiAgg(dates,ks,by){const G={};const add=(k,meta,v,inv,qn,t)=>{const e=(G[k]=G[k]||Object.assign({v:0,inv:0,qn:0,t:null},meta));e.v+=v;e.inv+=inv;e.qn+=qn;if(t!=null)e.t=(e.t||0)+t;};
+  if(by==='seller'){const sel=new Set(ks);for(const d of dates){const dm=(S.staff||{})[d]||{};for(const b in dm){if(!sel.has(b))continue;for(const sl in dm[b]){const x=dm[b][sl];add(b+'||'+sl,{name:sl,...aiBr(b)},x[0],x[1],x[3],null);}}}return G;}
+  for(const c of ks){
+    if(by==='branch'||by==='supervisor'||by==='area'||by==='total'){const a=aggStore(c,dates);const t=targetFor(c,dates);const br=aiBr(c);
+      const k=by==='branch'?c:by==='supervisor'?br.supervisor:by==='area'?br.area:'الإجمالي';const meta=by==='branch'?{name:br.branch,area:br.area,supervisor:br.supervisor}:{name:k};add(k,meta,a.v,a.inv,a.qn,t);}
+    else{for(const d of dates){const r=(S.sales[d]||{})[c];if(!r)continue;const k=aiPeriodKey(d,by);add(k,{name:k},r[0],r[1],r[3],null);}}
+  }return G;}
+const AI_TOOLS=[
+ {name:'get_overview',description:'Start here. Returns the data available in the dashboard: date range of sales, months available, last sales date, branches (name, area, supervisor), supervisors, areas, whether stock, targets and per-seller data exist, and handy date ranges (current month to date, previous month, current week Sun–Sat, last week).',inputSchema:{type:'object',properties:{}}},
+ {name:'query_sales',description:'Sales of branches grouped by branch | supervisor | area | total | day | week | month | weekday | seller, for a date range, optionally compared with a second date range. Metrics: sales (SAR excl. VAT), invoices, avg_invoice, qty (pieces), basket (pieces per invoice), target and achievement_pct (for branch/supervisor/area/total when targets exist). With compare_from/compare_to every row also gets the compare metrics and the differences (absolute and %). Filters match names loosely (Arabic, partial names ok).',
+  inputSchema:{type:'object',properties:{group_by:{type:'string',enum:['branch','supervisor','area','total','day','week','month','weekday','seller']},date_from:{type:'string',description:'YYYY-MM-DD'},date_to:{type:'string',description:'YYYY-MM-DD'},compare_from:{type:'string'},compare_to:{type:'string'},branches:{type:'array',items:{type:'string'}},supervisors:{type:'array',items:{type:'string'}},areas:{type:'array',items:{type:'string'}},include_exhibition:{type:'boolean'},sort_by:{type:'string',description:'metric name, e.g. sales, diff_sales_pct'},limit:{type:'integer'}},required:['group_by','date_from','date_to']}},
+ {name:'query_items',description:'Quantity sold per product (pieces; the sales export has no value per product) for a date range and branch filters, optionally compared with a second range, plus current branch stock and days of cover. Use items to filter products by name or code (partial Arabic names ok), or leave empty for the top products.',
+  inputSchema:{type:'object',properties:{date_from:{type:'string'},date_to:{type:'string'},compare_from:{type:'string'},compare_to:{type:'string'},branches:{type:'array',items:{type:'string'}},supervisors:{type:'array',items:{type:'string'}},areas:{type:'array',items:{type:'string'}},items:{type:'array',items:{type:'string'}},by_branch:{type:'boolean',description:'one row per product × branch'},sort_by:{type:'string',description:'qty | diff_qty | diff_qty_pct | stock | cover_days'},limit:{type:'integer'}},required:['date_from','date_to']}},
+ {name:'query_stock',description:'Current branch stock (and warehouse 898 stock) per product, with average daily sales over a date range and days of cover. Filters by branches/supervisors/areas and product names. status=low lists items with cover under min_cover_days; status=slow lists items with high stock and little sales.',
+  inputSchema:{type:'object',properties:{branches:{type:'array',items:{type:'string'}},supervisors:{type:'array',items:{type:'string'}},areas:{type:'array',items:{type:'string'}},items:{type:'array',items:{type:'string'}},date_from:{type:'string'},date_to:{type:'string'},by_branch:{type:'boolean'},status:{type:'string',enum:['all','low','slow','out']},min_cover_days:{type:'number'},limit:{type:'integer'}}}},
+ {name:'show',description:'Display a result to the user on the page. Call it once or several times with the tables and an optional chart that answer the request, BEFORE writing your final text. Numbers must come from the tool results. Keep tables focused (max ~40 rows).',
+  inputSchema:{type:'object',properties:{title:{type:'string'},tables:{type:'array',items:{type:'object',properties:{title:{type:'string'},columns:{type:'array',items:{type:'string'}},rows:{type:'array',items:{type:'array'}}},required:['columns','rows']}},chart:{type:'object',properties:{type:{type:'string',enum:['bar','line','hbar']},title:{type:'string'},labels:{type:'array',items:{type:'string'}},series:{type:'array',items:{type:'object',properties:{name:{type:'string'},data:{type:'array',items:{type:'number'}}},required:['name','data']}}},required:['type','labels','series']}},required:['title']}}
+];
+function aiCompare(rowsA,rowsB,keys){const out=[];const all=new Set([...Object.keys(rowsA),...Object.keys(rowsB)]);
+  for(const k of all){const a=rowsA[k],b=rowsB[k];const base=Object.assign({},a||b);delete base.v;delete base.inv;delete base.qn;delete base.t;
+    const ma=a?aiMetrics(a):null,mb=b?aiMetrics(b):null;const r={...Object.fromEntries(Object.entries(base).filter(([x])=>!['v','inv','qn','t'].includes(x)))};
+    for(const m of keys){const x=ma?ma[m]:0,y=mb?mb[m]:0;r[m]=x;r['compare_'+m]=y;if(x!=null&&y!=null){r['diff_'+m]=round2(x-y);r['diff_'+m+'_pct']=y?round2((x-y)/y*100):null;}}
+    if(ma&&ma.achievement_pct!=null){r.achievement_pct=ma.achievement_pct;r.target=ma.target;}if(mb&&mb.achievement_pct!=null)r.compare_achievement_pct=mb.achievement_pct;
+    out.push(r);}return out;}
+function aiSortLimit(rows,sort,limit,def){const k=sort||def;rows.sort((a,b)=>(b[k]??-1e18)-(a[k]??-1e18));return rows.slice(0,Math.min(limit||60,200));}
+function aiRun(name,inp){inp=inp||{};
+  if(name==='get_overview'){const ds=allDates();const last=ds[ds.length-1]||null;const m=last?last.slice(0,7):null;
+    const prevM=m?(()=>{const[y,mo]=m.split('-').map(Number);const d=new Date(Date.UTC(y,mo-2,1));return d.toISOString().slice(0,7);})():null;
+    const ws=last?weekStart(last):null;
+    return {first_sales_date:ds[0]||null,last_sales_date:last,days_with_sales:ds.length,months:[...new Set(ds.map(d=>d.slice(0,7)))],
+      ranges:last?{current_month_to_date:[m+'-01',last],previous_month:[prevM+'-01',prevM+'-'+String(daysInMonth(prevM)).padStart(2,'0')],previous_month_same_days:[prevM+'-01',prevM+'-'+String(Math.min(+last.slice(8),daysInMonth(prevM))).padStart(2,'0')],current_week_sun_to_last:[ws,last],last_week:[addDays(ws,-7),addDays(ws,-1)]}:null,
+      branches:mainKeys().map(c=>aiBr(c)),supervisors:[...new Set(mainBr().map(b=>b.s))],areas:[...new Set(mainBr().map(b=>b.a))],
+      has_stock:!!(S.stock&&Object.keys(S.stock).length),stock_date:S.stockDate||null,has_targets:!!(S.dailyTgt&&Object.keys(S.dailyTgt).length)||!!(S.targets&&Object.keys(S.targets).length),
+      has_seller_data:!!(S.staff&&Object.keys(S.staff).length),products_in_catalog:Object.keys(S.items||{}).length,
+      notes:'Sales are SAR excluding VAT, net of returns. Product-level data is quantity only. Week = Sunday–Saturday. Exhibition branch 9001 is excluded unless include_exhibition.'};}
+  if(name==='query_sales'){const ks=aiPickBranches(inp);if(!ks.length)return {error:'no branch matched the filters'};const by=inp.group_by||'branch';
+    const A=aiAgg(aiDates(inp.date_from,inp.date_to),ks,by);const keys=['sales','invoices','avg_invoice','qty','basket'];
+    let rows;if(inp.compare_from){const B=aiAgg(aiDates(inp.compare_from,inp.compare_to),ks,by);rows=aiCompare(A,B,keys);}
+    else rows=Object.values(A).map(e=>{const r={...e};delete r.v;delete r.inv;delete r.qn;delete r.t;return Object.assign(r,aiMetrics(e));});
+    const chrono=['day','week','month'].includes(by);if(chrono)rows.sort((a,b)=>String(a.name).localeCompare(String(b.name)));else if(by==='weekday')rows.sort((a,b)=>WDAYS.indexOf(a.name)-WDAYS.indexOf(b.name));else rows=aiSortLimit(rows,inp.sort_by,inp.limit,'sales');
+    return {period:[inp.date_from,inp.date_to],compare:inp.compare_from?[inp.compare_from,inp.compare_to]:null,branches_included:ks.length,group_by:by,rows:rows.slice(0,200)};}
+  if(name==='query_items'){const ks=aiPickBranches(inp);const its=aiPickItems(inp.items);const per=!!inp.by_branch;
+    const tally=(dates)=>{const o={};for(const d of dates){const pd=S.prod[d]||{};for(const c of ks){const row=pd[c]||{};for(const it in row){if(its&&!its.has(it))continue;if(S.items[it]&&S.items[it][1])continue;const k=per?it+'||'+c:it;o[k]=(o[k]||0)+row[it];}}}return o;};
+    const dA=aiDates(inp.date_from,inp.date_to);const A=tally(dA);const B=inp.compare_from?tally(aiDates(inp.compare_from,inp.compare_to)):null;
+    const keys=new Set([...Object.keys(A),...Object.keys(B||{})]);if(its)for(const it of its){if(per)for(const c of ks)keys.add(it+'||'+c);else keys.add(it);}
+    const rows=[];for(const k of keys){const[it,c]=k.split('||');let stock=0;for(const b of (per?[c]:ks))stock+=Math.max(0,(S.stock[b]||{})[it]||0);
+      const q=round2(A[k]||0),daily=q/Math.max(1,dA.length);const r={code:it,product:(S.items[it]||['?'])[0],...(per?aiBr(c):{}),qty:q,stock:round2(stock),daily_avg:round2(daily),cover_days:daily>0?round2(stock/daily):null};
+      if(B){const y=round2(B[k]||0);r.compare_qty=y;r.diff_qty=round2(q-y);r.diff_qty_pct=y?round2((q-y)/y*100):null;}
+      if(typeof unitsOf==='function'){const u=unitsOf(it,per?[c]:ks);if(u)r.stock_by_pack=Object.fromEntries(u);}
+      if(q||stock||(B&&B[k]))rows.push(r);}
+    return {period:[inp.date_from,inp.date_to],compare:inp.compare_from?[inp.compare_from,inp.compare_to]:null,branches_included:ks.length,rows:aiSortLimit(rows,inp.sort_by,inp.limit,'qty')};}
+  if(name==='query_stock'){const ks=aiPickBranches(inp);const its=aiPickItems(inp.items);const per=!!inp.by_branch;const ds=aiDates(inp.date_from,inp.date_to);const dd=ds.length?ds:allDates().slice(-30);
+    const sold={};for(const d of dd){const pd=S.prod[d]||{};for(const c of ks){const row=pd[c]||{};for(const it in row){const k=per?it+'||'+c:it;sold[k]=(sold[k]||0)+row[it];}}}
+    const st={};for(const c of ks){const s=S.stock[c]||{};for(const it in s){if(its&&!its.has(it))continue;if(S.items[it]&&S.items[it][1])continue;const k=per?it+'||'+c:it;st[k]=(st[k]||0)+Math.max(0,s[it]);}}
+    let rows=Object.keys({...st,...(its?sold:{})}).filter(k=>!its||its.has(k.split('||')[0])).map(k=>{const[it,c]=k.split('||');const daily=(sold[k]||0)/Math.max(1,dd.length);const s=round2(st[k]||0);
+      const r={code:it,product:(S.items[it]||['?'])[0],...(per?aiBr(c):{}),stock:s,warehouse_898:(S.whStock||{})[it]||0,daily_avg:round2(daily),cover_days:daily>0?round2(s/daily):null};
+      if(typeof unitsOf==='function'){const u=unitsOf(it,per?[c]:ks);if(u)r.stock_by_pack=Object.fromEntries(u);}return r;});
+    const mc=inp.min_cover_days||14;if(inp.status==='low')rows=rows.filter(r=>r.cover_days!=null&&r.cover_days<mc);else if(inp.status==='out')rows=rows.filter(r=>r.stock<=0&&r.daily_avg>0);else if(inp.status==='slow')rows=rows.filter(r=>r.stock>0&&(r.cover_days==null||r.cover_days>90));
+    const sortK=inp.status==='low'?'daily_avg':'stock';return {stock_date:S.stockDate||null,sales_days_used:dd.length,branches_included:ks.length,rows:aiSortLimit(rows,null,inp.limit,sortK)};}
+  if(name==='show'){aiRenderShow(inp);return {shown:true};}
+  return {error:'unknown tool '+name};
+}
+/* ---------- UI ---------- */
+function aiEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function aiFmtCell(v){if(v==null||v==='')return '—';if(typeof v==='number')return Math.abs(v)>=100?fmt(v):fmt(v,2);if(typeof v==='object')return Object.entries(v).map(([k,x])=>k+': '+x).join(' · ');return String(v);}
+let aiChartN=0,aiCur=null;
+function aiRenderShow(inp){const box=aiCur||document.getElementById('aiLog');const card=aiEl('div','card');card.style.margin='10px 0';
+  card.appendChild(aiEl('h3',null,inp.title||'النتيجة'));
+  if(inp.chart&&inp.chart.labels&&inp.chart.series){const id='aiChart'+(++aiChartN);const wrap=aiEl('div','chartbox');wrap.style.height='300px';const cv=document.createElement('canvas');cv.id=id;wrap.appendChild(cv);
+    if(inp.chart.title)card.appendChild(aiEl('div','note',inp.chart.title));card.appendChild(wrap);
+    setTimeout(()=>{try{const hb=inp.chart.type==='hbar';mkChart(id,{type:hb?'bar':(inp.chart.type||'bar'),data:{labels:inp.chart.labels.map(String),datasets:inp.chart.series.map((s,i)=>({label:String(s.name),data:s.data,backgroundColor:SERIES[i%SERIES.length],borderColor:SERIES[i%SERIES.length],tension:.25}))},options:{indexAxis:hb?'y':'x',responsive:true,maintainAspectRatio:false,plugins:{datalabels:{display:false},legend:{position:'top'}},scales:{[hb?'x':'y']:{ticks:{callback:v=>fmtK(v)}}}}});}catch(e){}},30);}
+  for(const t of (inp.tables||[])){if(t.title)card.appendChild(aiEl('div','note',t.title));const w=aiEl('div','tblwrap');const tb=document.createElement('table');const thead=document.createElement('thead');const tr=document.createElement('tr');
+    for(const c of (t.columns||[]))tr.appendChild(aiEl('th',null,String(c)));thead.appendChild(tr);tb.appendChild(thead);const body=document.createElement('tbody');
+    for(const r of (t.rows||[]).slice(0,300)){const rr=document.createElement('tr');(Array.isArray(r)?r:Object.values(r)).forEach(v=>{const td=aiEl('td',typeof v==='number'?'num':null,aiFmtCell(v));if(typeof v==='number'&&String(t.columns[rr.children.length]||'').match(/فرق|تغير|diff|٪|%/)){td.style.fontWeight='800';td.style.color=v>0?'var(--good-text)':(v<0?'var(--critical)':'');}rr.appendChild(td);});body.appendChild(rr);}
+    tb.appendChild(body);w.appendChild(tb);card.appendChild(w);}
+  box.appendChild(card);card.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function aiText(el,t){el.innerHTML='';for(const line of String(t||'').split('\n')){const p=aiEl('div');p.style.margin='2px 0';const parts=line.split(/\*\*(.+?)\*\*/g);parts.forEach((x,i)=>{if(i%2)p.appendChild(aiEl('b',null,x));else p.appendChild(document.createTextNode(x.replace(/^#+\s*/,'').replace(/^\s*[-•]\s+/,'• ')));});el.appendChild(p);}}
+function aiSystem(){return `أنت مساعد تحليل مبيعات داخل لوحة متابعة مبيعات شركة العز للعود (هيرش) — 25+ فرع، مشرفون ومناطق. اليوم ${todayStr()}.
+القواعد:
+- ابدأ دائمًا باستدعاء get_overview لمعرفة التواريخ والفروع المتاحة، ثم استخدم query_sales / query_items / query_stock لحساب الأرقام. لا تخترع أي رقم.
+- "الشهر الحالي" = من أول الشهر حتى آخر يوم مبيعات. عند مقارنته بالشهر السابق قارن بنفس عدد الأيام (previous_month_same_days) واذكر ذلك، ويمكنك إضافة الشهر السابق كاملًا أيضًا.
+- الأسبوع من الأحد إلى السبت.
+- مبيعات الأصناف بالكمية فقط (لا توجد قيمة لكل صنف).
+- اعرض النتيجة باستدعاء show (جداول بعناوين أعمدة عربية + رسم بياني مناسب) ثم اكتب ملخصًا عربيًا قصيرًا: أهم النتائج، الفروقات، الأسباب المحتملة من الأرقام (عدد الفواتير أم متوسط الفاتورة)، وتوصية أو اثنتين. الأرقام بالريال بدون ضريبة.
+- إذا كان الطلب غامضًا اختر التفسير الأقرب واذكره في سطر.`;}
+async function aiAskAPI(question){const key=aiKey();const msgs=[];for(const m of AI.msgs.slice(-6))msgs.push({role:m.role,content:m.text});msgs.push({role:'user',content:question});
+  const tools=AI_TOOLS.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema}));let final='';
+  for(let step=0;step<12;step++){
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:AI.ctrl.signal,headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:4096,system:aiSystem(),tools,messages:msgs})});
+    if(!r.ok){const t=await r.text();throw new Error(r.status===401?'مفتاح Anthropic غير صحيح':('API '+r.status+' '+t.slice(0,160)));}
+    const j=await r.json();msgs.push({role:'assistant',content:j.content});
+    const uses=j.content.filter(c=>c.type==='tool_use');final=j.content.filter(c=>c.type==='text').map(c=>c.text).join('\n');
+    if(j.stop_reason!=='tool_use'||!uses.length)break;
+    const res=[];for(const u of uses){let out;try{out=aiRun(u.name,u.input);}catch(e){out={error:String(e.message||e)};}aiStatus('يحسب: '+u.name.replace('query_','')+'…');res.push({type:'tool_result',tool_use_id:u.id,content:JSON.stringify(out).slice(0,60000)});}
+    msgs.push({role:'user',content:res});}
+  return final;}
+async function aiAskClaude(question){const sample=await claude.use('sample');if(!sample)throw new Error('المساعد غير متاح في هذا العرض');
+  const hist=AI.msgs.slice(-6).map(m=>(m.role==='user'?'المستخدم: ':'المساعد: ')+m.text).join('\n');
+  const tools=AI_TOOLS.map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,execute:async(inp)=>{aiStatus('يحسب: '+t.name.replace('query_','')+'…');return aiRun(t.name,inp);}}));
+  const r=await sample(aiSystem()+(hist?'\n\nالمحادثة السابقة:\n'+hist:'')+'\n\nطلب المستخدم الآن: '+question,{tools,modelTier:'default',cache:false,signal:AI.ctrl.signal});return r.text;}
+function aiStatus(t){const s=document.getElementById('aiStatus');if(s)s.textContent=t||'';}
+async function aiSend(q){q=(q||document.getElementById('aiInput').value||'').trim();if(!q||AI.busy)return;
+  if(!aiInClaude()&&!aiKey()){aiSettings(true);toast('أدخل مفتاح Anthropic API أولًا');return;}
+  if(!allDates().length){toast('ارفع ملف المبيعات أولًا');return;}
+  document.getElementById('aiInput').value='';document.getElementById('aiEmpty').style.display='none';
+  const log=document.getElementById('aiLog');const qe=aiEl('div','aiQ',q);log.appendChild(qe);
+  const turn=aiEl('div','aiA');log.appendChild(turn);aiCur=turn;AI.busy=true;AI.ctrl=new AbortController();aiStatus('يفكّر…');document.getElementById('aiSendBtn').disabled=true;
+  try{const text=aiInClaude()?await aiAskClaude(q):await aiAskAPI(q);const t=aiEl('div','aiTxt');aiText(t,text||'—');turn.appendChild(t);AI.msgs.push({role:'user',text:q},{role:'assistant',text:text||''});}
+  catch(e){const t=aiEl('div','aiTxt','تعذّر الحصول على إجابة: '+(e&&e.message||e));t.style.color='var(--critical)';turn.appendChild(t);}
+  finally{AI.busy=false;aiCur=null;aiStatus('');document.getElementById('aiSendBtn').disabled=false;turn.scrollIntoView({behavior:'smooth',block:'end'});}}
+function aiStop(){if(AI.ctrl)AI.ctrl.abort();}
+function aiClear(){AI.msgs=[];document.getElementById('aiLog').innerHTML='';document.getElementById('aiEmpty').style.display='';}
+function aiSettings(open){const p=document.getElementById('aiSet');p.style.display=open?'block':'none';document.getElementById('aiKeyIn').value='';document.getElementById('aiKeyState').textContent=aiKey()?'مفعّل ✓':'غير مفعّل';}
+function aiSaveKey(){const v=document.getElementById('aiKeyIn').value.trim();if(!v){toast('الصق المفتاح');return;}try{localStorage.setItem('aiKey',v);}catch(e){}aiSettings(false);renderAI();toast('تم حفظ مفتاح المساعد ✓');}
+function aiForgetKey(){try{localStorage.removeItem('aiKey');}catch(e){}aiSettings(false);renderAI();}
+function renderAI(){const inC=aiInClaude();const st=document.getElementById('aiMode');if(st)st.textContent=inC?'يعمل عبر Claude — لا يحتاج مفتاحًا':(aiKey()?'مفعّل بمفتاح Anthropic ✓':'يحتاج مفتاح Anthropic API — اضغط ⚙');
+  const gb=document.getElementById('aiGear');if(gb)gb.style.display=inC?'none':'';
+  const ds=allDates();document.getElementById('aiData').textContent=ds.length?`البيانات المتاحة: ${ds[0]} ← ${ds[ds.length-1]} · ${mainKeys().length} فرع${S.stockDate?' · مخزون '+S.stockDate:''}`:'لا توجد بيانات — ارفع ملف المبيعات';}
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='aiInput'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend();}});
 
 /* ---- init ---- */
 (async function(){
