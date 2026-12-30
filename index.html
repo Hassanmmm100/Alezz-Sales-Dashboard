@@ -2737,8 +2737,8 @@ async function aiAskAPI(question){const key=aiKey();const msgs=[];for(const m of
   return final;}
 async function aiAskClaude(question){const sample=await claude.use('sample');if(!sample)throw new Error('المساعد غير متاح في هذا العرض');
   const hist=AI.msgs.slice(-6).map(m=>(m.role==='user'?'المستخدم: ':'المساعد: ')+m.text).join('\n');
-  const tools=AI_TOOLS.map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,execute:async(inp)=>{aiStatus('يحسب: '+t.name.replace('query_','')+'…');return aiRun(t.name,inp);}}));
-  const r=await sample(aiSystem()+(hist?'\n\nالمحادثة السابقة:\n'+hist:'')+'\n\nطلب المستخدم الآن: '+question,{tools,modelTier:'default',cache:false,signal:AI.ctrl.signal});return r.text;}
+  const tools=AI_TOOLS.map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,execute:async(inp)=>{aiStatus('يحسب: '+t.name.replace('query_','')+'…');const o=JSON.stringify(aiRun(t.name,inp));return o.length>40000?o.slice(0,40000)+' …(truncated, narrow the query)':o;}}));
+  const r=await sample(aiSystem()+(hist?'\n\nالمحادثة السابقة:\n'+hist:'')+'\n\nطلب المستخدم الآن: '+question,{tools,modelTier:'default',signal:AI.ctrl.signal});return r.text;}
 function aiStatus(t){const s=document.getElementById('aiStatus');if(s)s.textContent=t||'';}
 async function aiSend(q){q=(q||document.getElementById('aiInput').value||'').trim();if(!q||AI.busy)return;
   if(!aiInClaude()&&!aiKey()){aiSettings(true);toast('أدخل مفتاح Anthropic API أولًا');return;}
