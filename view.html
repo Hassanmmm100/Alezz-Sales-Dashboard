@@ -2096,14 +2096,16 @@ function applyViewerMode(){
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('fileInput').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
-    if(pickMode==='sales'){ingestSales(wb);portalPush(f);}else if(pickMode==='stock')ingestStock(wb);else if(pickMode==='target')ingestTarget(wb);else if(pickMode==='price')ingestPrices(wb);else if(pickMode==='wh')ingestWhStock(wb);else if(pickMode==='onl')ingestOnl(wb,f.name);
+    if(pickMode==='sales'){ingestSales(wb);portalPush(f,wb);}else if(pickMode==='stock')ingestStock(wb);else if(pickMode==='target')ingestTarget(wb);else if(pickMode==='price')ingestPrices(wb);else if(pickMode==='wh')ingestWhStock(wb);else if(pickMode==='onl')ingestOnl(wb,f.name);
   }catch(err){toast('خطأ في قراءة الملف: '+err.message);}
 });});
 /* ===== رفع المبيعات لبوابة مبيعات الموظفين (Google Apps Script) — نفس الملف المرفوع للوحة ===== */
 const PORTAL_URL='https://script.google.com/macros/s/AKfycbyDc-ArNea6oVofhf8asirGA-Ghzvw0gQewjYqgq2mmYohBPx8SGam_IHRCGn8ZtMPUoA/exec';
 function portalKey(){try{return localStorage.getItem('portalKey')||'';}catch(e){return '';}}
-async function portalPush(f){
+async function portalPush(f,wb){
   if(window.__VIEWER__)return;
+  // يُرسل للبوابة ملف مبيعات نما فقط (فيه عمود «رقم الفاتورة»)
+  try{const ws=wb.Sheets[wb.SheetNames[0]];if(JSON.stringify(XLSX.utils.sheet_to_json(ws,{header:1}).slice(0,8)).indexOf('رقم الفاتورة')<0){toast('هذا الملف ليس ملف مبيعات نما — لم يُرسل لبوابة الموظفين');return;}}catch(e){}
   let key=portalKey();
   if(!key){
     key=(prompt('أدخل مفتاح رفع المبيعات لبوابة الموظفين (مرة واحدة فقط على هذا الجهاز):')||'').trim();
