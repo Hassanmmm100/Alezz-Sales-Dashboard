@@ -775,7 +775,7 @@ function setPreset(p){document.querySelectorAll('.chip').forEach(c=>c.classList.
 /* ---- tabs & sorting ---- */
 let curTab='t1';
 function showTab(t){curTab=t;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===t));renderAll();}
-const sortSt={t2:null,t3:null,t4:null,t5:null,t6:null,t7:null,t8:null,t9:null,t10:null,t11:null,t12:null,t14:null,t15:null,t16:null,t17:null};
+const sortSt={t8a:null,t8b:null,t2:null,t3:null,t4:null,t5:null,t6:null,t7:null,t8:null,t9:null,t10:null,t11:null,t12:null,t14:null,t15:null,t16:null,t17:null};
 function setSort(tab,key){const s=sortSt[tab];if(s&&s.k===key)s.d=-s.d;else sortSt[tab]={k:key,d:-1};renderAll();}
 function th(tab,key,label,num){const s=sortSt[tab];const act=s&&s.k===key;const ar=act?(s.d<0?' ▼':' ▲'):'';return `<th class="${num?'num ':''}sortable${act?' active':''}" onclick="setSort('${tab}','${key}')">${label}${ar}</th>`;}
 function cmpRows(a,b,k,d){const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;if(typeof x==='string'||typeof y==='string')return d*String(x).localeCompare(String(y),'ar');return d*(x-y);}
@@ -1968,12 +1968,12 @@ function renderStockSearch(){
     if(view==='area'){
       const byA={};for(const r of perBranch){const a=byA[r.area]=byA[r.area]||{stock:0,daily:0,n:0};a.stock+=r.stock;a.daily+=r.daily;if(r.stock>0)a.n++;}
       let rows=Object.entries(byA).map(([a,v])=>({a,stock:v.stock,daily:v.daily,n:v.n}));
-      if(hideZero)rows=rows.filter(r=>r.stock>0||r.daily>0);rows.sort((x,y)=>y.daily-x.daily||y.stock-x.stock);
-      inner='<table><thead><tr><th>المنطقة</th><th class="num">متوسط البيع اليومي</th><th class="num">المخزون المتاح</th><th class="num">أيام التغطية</th><th class="num">فروع لديها رصيد</th></tr></thead><tbody>'+
+      rows.forEach(r=>r.cov=r.daily>0?r.stock/r.daily:null);if(hideZero)rows=rows.filter(r=>r.stock>0||r.daily>0);{const s=sortSt.t8a;if(s)rows.sort((x,y)=>cmpRows(x,y,s.k,s.d));else rows.sort((x,y)=>y.daily-x.daily||y.stock-x.stock);}
+      inner='<table><thead><tr>'+th('t8a','a','المنطقة')+th('t8a','daily','متوسط البيع اليومي',1)+th('t8a','stock','المخزون المتاح',1)+th('t8a','cov','أيام التغطية',1)+th('t8a','n','فروع لديها رصيد',1)+'</tr></thead><tbody>'+
         (rows.length?rows.map(r=>{const cov=r.daily>0?r.stock/r.daily:null;const cls=cov==null?'':(cov<7?'st-critical':(cov<14?'st-warn':'st-good'));return `<tr><td>${esc(r.a)}</td><td class="num">${r.daily>0?fmt(r.daily,1):'0'}</td><td class="num">${fmt(r.stock)}</td><td class="num">${cov!=null?`<span class="status ${cls}">${fmt(cov,1)}</span>`:'—'}</td><td class="num">${fmt(r.n)}</td></tr>`;}).join(''):'<tr><td colspan="5"><div class="empty">لا يوجد رصيد أو حركة</div></td></tr>')+'</tbody>';
     } else {
-      let rows=perBranch.slice();if(hideZero)rows=rows.filter(r=>r.stock>0||r.daily>0);rows.sort((x,y)=>y.daily-x.daily||y.stock-x.stock);
-      inner='<table><thead><tr><th>الفرع</th><th>المنطقة</th><th class="num">متوسط البيع اليومي</th><th class="num">المخزون المتاح</th><th class="num">أيام التغطية</th></tr></thead><tbody>'+
+      let rows=perBranch.slice();rows.forEach(r=>r.cov=r.daily>0?r.stock/r.daily:null);if(hideZero)rows=rows.filter(r=>r.stock>0||r.daily>0);{const s=sortSt.t8b;if(s)rows.sort((x,y)=>cmpRows(x,y,s.k,s.d));else rows.sort((x,y)=>y.daily-x.daily||y.stock-x.stock);}
+      inner='<table><thead><tr>'+th('t8b','name','الفرع')+th('t8b','area','المنطقة')+th('t8b','daily','متوسط البيع اليومي',1)+th('t8b','stock','المخزون المتاح',1)+th('t8b','cov','أيام التغطية',1)+'</tr></thead><tbody>'+
         (rows.length?rows.map(r=>{const cov=r.daily>0?r.stock/r.daily:null;const cls=cov==null?'':(cov<7?'st-critical':(cov<14?'st-warn':'st-good'));return `<tr><td style="white-space:normal">${esc(r.name)}</td><td>${esc(r.area)}</td><td class="num">${r.daily>0?fmt(r.daily,2):'0'}</td><td class="num">${fmt(r.stock)}${unitLine(it,[r.c])}</td><td class="num">${cov!=null?`<span class="status ${cls}">${fmt(cov,1)}</span>`:'—'}</td></tr>`;}).join(''):'<tr><td colspan="5"><div class="empty">لا يوجد رصيد أو حركة في النطاق المحدد</div></td></tr>')+'</tbody>';
     }
     const compTot=(S.stockTotal&&S.stockTotal[it]!=null)?` · إجمالي أرصدة الشركة: ${fmt(S.stockTotal[it])}`:'';
